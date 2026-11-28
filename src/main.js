@@ -204,6 +204,9 @@ colorTex.colorSpace = THREE.SRGBColorSpace;
 colorTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 colorTex.needsUpdate = true;
 const crackTex = new THREE.Texture(crackImg);
+// no mipmaps: on small screens they average the hairline cracks away and the violet glow all but disappears
+crackTex.generateMipmaps = false;
+crackTex.minFilter = THREE.LinearFilter;
 crackTex.needsUpdate = true;
 
 // Pixels on the CPU: the full depth map (decoded to a half-float texture so the lighting has no banding),
@@ -512,7 +515,8 @@ const START_SCALE = 0.06;
 const ease = (a, b, x) => { const k = smoothstep(x, a, b); return k * k * (3 - 2 * k); };
 // same curve as the CSS: 1.6 s ease-in-out, alternating, between 35% and 100%
 const glowWave = (s) => { const x = (s / 1.6) % 2, tri = x < 1 ? x : 2 - x; return 0.35 + 0.65 * tri * tri * (3 - 2 * tri); };
-const seed = Math.random() * 100; // each visit starts the bob and dust drift at a different point
+const seed = Math.random() * 100;
+const swayDir = Math.random() < 0.5 ? -1 : 1; // each visit starts the bob and dust drift at a different point
 let t0 = 0, lastT = 0;
 function frame() {
   const now = performance.now();
@@ -522,7 +526,11 @@ function frame() {
   lastT = t;
   const inflate = ease(0.1, 1.6, it);
   // drift gently on its own when nobody is moving the mouse
-  if (now - lastInput > 3500) target.set(Math.sin(t * 0.35) * 0.55, Math.sin(t * 0.21) * 0.15);
+  // it eases in over the first few seconds and sets off left or right at random, so the start is never a lurch
+  if (now - lastInput > 3500) {
+    const a = swayDir * smoothstep(t, 0, 7);
+    target.set(Math.sin(t * 0.35) * 0.55 * a, Math.sin(t * 0.21) * 0.15 * a);
+  }
   current.lerp(target, 0.045);
   // the flat head would turn like a paper cut-out, so turning only comes in as it fills out
   rig.rotation.set(-current.y * 0.14 * inflate, current.x * ROT_RANGE * inflate, 0);
@@ -543,7 +551,7 @@ function frame() {
   hu.uDepthScale.value = DEPTH * inflate;
   hu.uLit.value = inflate;
   hu.uDis.value = ease(0.9, 2.2, it);
-  hu.uGlow.value = ease(1.6, 3.0, it);
+  hu.uGlow.value = ease(1.6, 3.0, it) * (small ? 1.4 : 1); // thinner lines on phones need a little more
   updateRipples(t);
   hu.uRot.value.setFromMatrix4(head.matrixWorld);
   const fade = ease(0.5, 2.4, it);
