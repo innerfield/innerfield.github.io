@@ -42,13 +42,15 @@ const bgMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime: { value: 0 }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector2() }, uHeadR: { value: 0.25 },
     uFlash: { value: 0 }, uFlashPos: { value: new THREE.Vector2(0.4, 0.2) },
+    uPulse: { value: 0 }, uRing: { value: new THREE.Vector2() }, // intro: breathing glow, and a ring of light (radius, strength)
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
-    uniform float uTime, uAspect, uHeadR, uFlash;
+    uniform float uTime, uAspect, uHeadR, uFlash, uPulse;
+    uniform vec2 uRing;
     uniform vec2 uMouse, uFlashPos;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
@@ -84,7 +86,11 @@ const bgMat = new THREE.ShaderMaterial({
       float ang = atan(c.y, c.x);
       float rays = pow(noise(vec2(ang * 9.0, t * 0.35)), 3.0) * 0.8 + pow(noise(vec2(ang * 23.0 + 4.0, t * 0.9)), 6.0) * 1.4;
       float fall = smoothstep(R * 0.75, R * 1.05, d) * exp(-(d - R) / (R * 0.6));
-      col += mix(teal, hiTeal, 0.3) * rays * fall * 0.15;
+      col += mix(teal, hiTeal, 0.3) * rays * fall * 0.15 * (1.0 + uRing.y * 1.5);
+      // intro: the glow that breathes behind the placeholder (matched in the page's CSS), then a ring of light
+      // spreading out from behind the head as the scene builds in
+      col += vec3(0.063, 0.157, 0.151) * exp(-pow(d / (R * 1.3), 2.0)) * uPulse;
+      col += vec3(0.10, 0.17, 0.17) * exp(-pow((d - uRing.x * R) / (R * 0.5), 2.0)) * uRing.y;
       vec2 g = vec2(ang * 40.0, d * 60.0);
       float cell = hash(floor(g));
       float tw = pow(max(0.0, sin(t * (1.5 + cell * 3.0) + cell * 40.0)), 24.0);
@@ -172,13 +178,13 @@ for (let i = 0; i < (small ? 22 : 36); i++) {
   symbols.push(o);
   scene.add(sprite);
 }
-function updateSymbols(dt) {
+function updateSymbols(dt, fade) {
   for (const o of symbols) {
     const sp = o.sprite;
     sp.position.z += o.speed * dt;
     if (sp.position.z > Z_NEAR) placeSymbol(o, false);
     const k = (sp.position.z - Z_FAR) / (Z_NEAR - Z_FAR); // 0 far .. 1 near
-    sp.material.opacity = Math.min(1, k * 3) * Math.min(1, (1 - k) * 4) * o.peak; // fade in from the depths, out near the camera
+    sp.material.opacity = Math.min(1, k * 3) * Math.min(1, (1 - k) * 4) * o.peak * fade; // fade in from the depths, out near the camera
     sp.material.rotation += o.spin * dt;
   }
 }
@@ -241,6 +247,9 @@ const headMat = new THREE.ShaderMaterial({
     uEdge: { value: EDGE },
     uTime: { value: 0 },
     uFlash: { value: 0 },
+    uLit: { value: 0 }, // intro: 0 = the flat photo, 1 = fully lit
+    uDis: { value: 0 }, // intro: top/bottom dissolve amount
+    uGlow: { value: 0 }, // intro: crack glow amount
     uRippleA: { value: new THREE.Vector3(0.3, 0.6, -2) },
     uRippleB: { value: new THREE.Vector3(0.7, 0.4, 4) },
   },
@@ -256,7 +265,7 @@ const headMat = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */ `
     uniform sampler2D uColor, uDepth, uCrack;
     uniform vec2 uTexel, uCrackTexel, uSize, uCells;
-    uniform float uDepthScale, uEdge, uTime, uFlash;
+    uniform float uDepthScale, uEdge, uTime, uFlash, uLit, uDis, uGlow;
     uniform vec3 uRippleA, uRippleB;
     uniform mat3 uRot;
     varying vec2 vUv;
@@ -271,7 +280,7 @@ const headMat = new THREE.ShaderMaterial({
       // top and bottom of the head break up into the block grid (the side profiles stay crisp)
       vec2 cell = floor(vec2(vUv.x, 1.0 - vUv.y) * uCells);
       vec2 cuv = (cell + 0.5) / uCells; cuv.y = 1.0 - cuv.y;
-      float edge = (1.0 - smoothstep(0.0, uEdge, texture2D(uCrack, cuv).b)) * smoothstep(0.24, 0.36, abs(cuv.y - 0.5));
+      float edge = (1.0 - smoothstep(0.0, uEdge, texture2D(uCrack, cuv).b)) * smoothstep(0.24, 0.36, abs(cuv.y - 0.5)) * uDis;
       // each cell's threshold wanders slowly at its own pace, so blocks drift in and out over time
       float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(cell + 5.0)) + h21(cell + 9.0) * 6.283);
       if (mix(h21(cell + 17.0), hv, 0.65) < edge * 0.7) discard;
@@ -284,6 +293,7 @@ const headMat = new THREE.ShaderMaterial({
       float lambert = clamp(dot(nw, normalize(vec3(-0.35, 0.45, 0.85))), 0.0, 1.0);
       float rim = pow(1.0 - clamp(nw.z, 0.0, 1.0), 2.5);
       vec3 col = min(c.rgb * (0.55 + 0.45 * lambert) + vec3(0.75, 0.8, 0.82) * rim * 0.1, vec3(0.78));
+      col = mix(c.rgb, col, uLit); // the intro starts from the photo exactly as the placeholder shows it
       // violet light seeping through the crackle in slow waves, strongest where the surface around it is lit
       vec2 ct = uCrackTexel * 1.2;
       float crack = max(max(texture2D(uCrack, vUv).r, texture2D(uCrack, vUv + vec2(ct.x, 0.0)).r), max(texture2D(uCrack, vUv - vec2(0.0, ct.y)).r, texture2D(uCrack, vUv + ct).r));
@@ -300,7 +310,7 @@ const headMat = new THREE.ShaderMaterial({
       }
       float flick = 0.7 + 0.3 * vnoise(vUv * 40.0 + uTime * 0.8);
       float lit = smoothstep(0.08, 0.7, texture2D(uCrack, vUv).g * (0.55 + 0.45 * lambert));
-      col += vec3(0.6, 0.38, 1.0) * crack * band * 1.8 * flick * lit;
+      col += vec3(0.6, 0.38, 1.0) * crack * band * 1.8 * flick * lit * uGlow;
       col += vec3(0.6, 0.85, 0.88) * (rim * 0.55 + 0.03) * uFlash; // lightning catches the edges of the head
       gl_FragColor = vec4(col, 1.0);
       #include <colorspace_fragment>
@@ -350,6 +360,7 @@ for (let cy = 0; cy < CELLS_Y; cy++) {
       amp: 0.08 + Math.random() * 0.18,
       speed: 0.6 + Math.random() * 1.4,
       phase: Math.random() * Math.PI * 2,
+      appear: 0.45 + Math.random() * 0.8, // intro: when this bar slides out of the surface
       burst: 0, // current shimmer push, springs back to 0
       burstVel: 0,
       // the head's tone curve (sRGB -> linear, x0.8), a small lift for the darkest cells, per-bar jitter like the PSD
@@ -372,25 +383,28 @@ boxGeo.translate(0, 0, -0.5); // the bar extends back from its tip, toward the v
 }
 const cubes = new THREE.InstancedMesh(boxGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), bars.length);
 cubes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+bars.forEach((b, i) => cubes.setColorAt(i, b.color)); // creates the colour buffer before the first frame
 rig.add(cubes);
 
 const m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3(), c3 = new THREE.Color();
-function updateCubes(t, dt) {
+function updateCubes(t, dt, it, inflate) {
   // kick a random handful of bars out every frame; they spring back on their own
   const kicks = Math.max(1, Math.round(bars.length * 0.016 * motion));
   for (let k = 0; k < kicks; k++) {
     const b = bars[(Math.random() * bars.length) | 0];
-    b.burstVel += (1.6 + Math.random() * 2.4) * b.kick;
+    if (it > b.appear + 0.45) b.burstVel += (1.6 + Math.random() * 2.4) * b.kick;
   }
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i];
+    const grow = smoothstep(it, b.appear, b.appear + 0.45);
+    if (grow === 0) { cubes.setMatrixAt(i, m4.makeScale(0, 0, 0)); continue; }
     b.burstVel += (-b.burst * 18 - b.burstVel * 4.5) * dt; // damped spring
     b.burst += b.burstVel * dt;
     const breathe = Math.sin(t * b.speed + b.phase) * b.amp;
-    const out = b.rest + breathe + b.burst;
+    const out = (b.rest + breathe) * inflate + b.burst;
     p3.set(b.x, b.y, 0).addScaledVector(b.dir, out);
     const w = (1 + out / VANISH) * 0.98; // bars widen slightly as they come forward
-    m4.compose(p3, b.quat, s3.set(cellW * w, cellH * w, b.len));
+    m4.compose(p3, b.quat, s3.set(cellW * w * grow, cellH * w * grow, b.len * grow));
     cubes.setMatrixAt(i, m4);
     cubes.setColorAt(i, c3.copy(b.color).multiplyScalar(1 + Math.max(0, b.burst) * 2.6 + Math.max(0, breathe) * 0.6)); // glow when pushed out
   }
@@ -489,35 +503,66 @@ window.addEventListener('resize', resize);
 resize();
 
 // ---------- Loop ----------
-const t0 = performance.now();
+// Intro: the page first shows a placeholder (the sky and a small copy of the head, sized to match the camera).
+// The first frame here is that same picture, so the swap is invisible; then the head fills out into its depth,
+// the bars slide out, the top and bottom break up, and the symbols, dust and violet glow fade up.
+// The flat head starts 6% larger, the size the filled-out head appears to the eye once its centre comes forward,
+// so the head doesn't seem to grow as it fills out. The placeholder in index.html uses the same factor.
+const START_SCALE = 0.06;
+const ease = (a, b, x) => { const k = smoothstep(x, a, b); return k * k * (3 - 2 * k); };
+// same curve as the CSS: 1.6 s ease-in-out, alternating, between 35% and 100%
+const glowWave = (s) => { const x = (s / 1.6) % 2, tri = x < 1 ? x : 2 - x; return 0.35 + 0.65 * tri * tri * (3 - 2 * tri); };
 const seed = Math.random() * 100; // each visit starts the bob and dust drift at a different point
-let lastT = 0;
+let t0 = 0, lastT = 0;
 function frame() {
-  const t = ((performance.now() - t0) / 1000) * motion;
+  const now = performance.now();
+  const it = reduceMotion ? 99 : (now - t0) / 1000; // intro clock, seconds since the scene appeared
+  const t = ((now - t0) / 1000) * motion;
   const dt = Math.min(0.05, t - lastT);
   lastT = t;
+  const inflate = ease(0.1, 1.6, it);
   // drift gently on its own when nobody is moving the mouse
-  if (performance.now() - lastInput > 3500) target.set(Math.sin(t * 0.35) * 0.55, Math.sin(t * 0.21) * 0.15);
+  if (now - lastInput > 3500) target.set(Math.sin(t * 0.35) * 0.55, Math.sin(t * 0.21) * 0.15);
   current.lerp(target, 0.045);
-  rig.rotation.set(-current.y * 0.14, current.x * ROT_RANGE, 0);
-  rig.position.y = (Math.sin(t * 0.6) * 0.75 + Math.sin(t * 0.23 + seed) * 0.25) * 0.04;
+  // the flat head would turn like a paper cut-out, so turning only comes in as it fills out
+  rig.rotation.set(-current.y * 0.14 * inflate, current.x * ROT_RANGE * inflate, 0);
+  rig.position.y = (Math.sin(t * 0.6) * 0.75 + Math.sin(t * 0.23 + seed) * 0.25) * 0.04 * inflate;
+  rig.scale.setScalar(1 + START_SCALE * (1 - inflate));
   rig.updateMatrixWorld();
 
   const flash = lightning(t);
   bgMat.uniforms.uTime.value = t;
   bgMat.uniforms.uFlash.value = flash;
-  bgMat.uniforms.uMouse.value.copy(current);
-  headMat.uniforms.uTime.value = t;
-  headMat.uniforms.uFlash.value = flash;
+  bgMat.uniforms.uMouse.value.copy(current).multiplyScalar(inflate);
+  bgMat.uniforms.uPulse.value = (reduceMotion ? 0.6 : glowWave(pulse0 + it)) * (1 - ease(0.9, 2.3, it));
+  const ring = smoothstep(it, 0.1, 1.9); // the ring sets off as the head starts to fill out
+  bgMat.uniforms.uRing.value.set(1.25 + ring * 3.2, Math.sin(Math.PI * ring) * (1 - ring * 0.5));
+  const hu = headMat.uniforms;
+  hu.uTime.value = t;
+  hu.uFlash.value = flash;
+  hu.uDepthScale.value = DEPTH * inflate;
+  hu.uLit.value = inflate;
+  hu.uDis.value = ease(0.9, 2.2, it);
+  hu.uGlow.value = ease(1.6, 3.0, it);
   updateRipples(t);
-  headMat.uniforms.uRot.value.setFromMatrix4(head.matrixWorld);
+  hu.uRot.value.setFromMatrix4(head.matrixWorld);
+  const fade = ease(0.5, 2.4, it);
+  dust.material.opacity = 0.55 * fade;
   dust.rotation.y = t * 0.01 + current.x * 0.05;
   dust.position.y = Math.sin(t * 0.02 + seed) * 0.5; // slow rise and fall, no jump back
-  updateCubes(t, dt);
+  updateCubes(t, dt, it, inflate);
   updateGlints(t);
-  updateSymbols(dt);
+  updateSymbols(dt, fade);
   composer.render();
   requestAnimationFrame(frame);
 }
-document.documentElement.classList.add('ready');
+// Compile the shaders off the main thread where the browser allows it, draw the first frame while the canvas is
+// still hidden, and only then swap it in, so the hand-off never stutters.
+[colorTex, depthTex, crackTex, ...symTextures].forEach((tx) => renderer.initTexture(tx)); // upload now, not mid-intro
+await renderer.compileAsync(scene, camera).catch(() => {});
+// pick up the placeholder glow's breathing exactly where the CSS animation is
+const cssPulse = document.querySelector('.pulse')?.getAnimations?.()[0];
+const pulse0 = cssPulse && cssPulse.currentTime != null ? cssPulse.currentTime / 1000 : 0;
+t0 = performance.now();
 frame();
+requestAnimationFrame(() => document.documentElement.classList.add('ready'));
