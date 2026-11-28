@@ -1,0 +1,12 @@
+{
+  "name": "innerfield-splash",
+  "private": true,
+  "description": "Source for the innerfield.com splash page. `npm run build` bundles src/main.js into main.js.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2022 --outfile=main.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "0.187.0"
+  }
+}
