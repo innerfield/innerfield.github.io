@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Innerfield · Consulting</title>
+<meta name="description" content="Quantitative analysis across data science and finance: better products, more efficient operations, and stronger financial returns.">
+<meta property="og:title" content="Innerfield · Consulting">
+<meta property="og:description" content="Quantitative analysis across data science and finance.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://innerfield.com/consulting/">
+<meta property="og:image" content="https://innerfield.com/consulting/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<meta name="theme-color" content="#05060a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #f4ecdf;
+    --ink-dim: rgba(244, 236, 223, 0.66);
+    --line: rgba(244, 236, 223, 0.28);
+    --accent: #ffd9a0;
+    --bg: #05060a;
+    color-scheme: dark;
+  }
+
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+  body { font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  #view { position: fixed; inset: env(safe-area-inset-top, 0px) 0 0 0; overflow: hidden; opacity: 0; transition: opacity 1.4s ease; }
+  .ready #view { opacity: 1; }
+  /* text and controls stay out of sight until the first scene and the fonts are in */
+  main, #steps, #timeline { opacity: 0; transition: opacity 1.2s ease .5s; }
+  .ready main, .ready #steps, .ready #timeline { opacity: 1; }
+
+  /* Everything is laid out in the pavilion's own pixel space (1672 x 941), then scaled to cover the window */
+  #stage { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; transform-origin: 0 0; }
+  .layer { position: absolute; inset: 0; }
+  .layer img { position: absolute; display: block; user-select: none; -webkit-user-drag: none; }
+
+  /* landscape seen through the colonnade */
+  /* day and night are two landscapes, crossfaded as the light changes */
+  #land { will-change: transform; transform-origin: 836px 520px; }
+  /* the pavilion turns a little with the pointer; slightly enlarged so its edges never show */
+  #fg { transform-origin: 836px 470px; will-change: transform; transform: scale(1.1); backface-visibility: hidden; }
+  .zl { transform-origin: 836px 520px; will-change: transform, opacity; }
+  .cityw { opacity: 0; }
+  /* fine film grain over everything, so the AI-clean surfaces read more like a photograph */
+  #grain { position: absolute; inset: 0; pointer-events: none; opacity: .09; background-size: 160px 160px; }
+  #land .wrap { position: absolute; left: -124px; top: 30px; width: 1920px; height: 958px; }
+  #land img { width: 100%; height: 100%; left: 0; top: 0; }
+  #water, #twinkle { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* rotating sky, visible only through the oculus */
+  /* drawn into a canvas and cut to the oculus there (CSS masks misbehave in some browsers) */
+  #skyc { position: absolute; left: 415px; top: 0; width: 860px; height: 380px; }
+
+  /* the pavilion, then the reliquary */
+  .full { left: 0; top: 0; width: 1672px; height: 941px; }
+  #temple { opacity: 0; }
+  #steps { position: fixed; left: max(clamp(16px, 4vw, 48px), env(safe-area-inset-left, 0px)); right: max(clamp(16px, 4vw, 48px), env(safe-area-inset-right, 0px));
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; pointer-events: none; }
+  .step { pointer-events: auto; display: inline-flex; gap: 10px; align-items: center; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px;
+    color: var(--ink); font-family: inherit; font-size: 12px; letter-spacing: .08em; white-space: nowrap; cursor: pointer;
+    background: rgba(10,10,18,.38); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: background .3s, border-color .3s, opacity .6s; }
+  .step:hover { background: rgba(255,217,160,.14); border-color: rgba(255,217,160,.6); }
+  .step:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
+  #next { margin-left: auto; }
+  .step[hidden] { display: none; }
+  #temple canvas { position: absolute; left: 630px; top: 20px; width: 420px; height: 690px; }
+  /* shafts of sunlight falling through the pavilion by day */
+  #burst { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; pointer-events: none; mix-blend-mode: screen; }
+  #rays { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+
+  #horizon { mix-blend-mode: screen; pointer-events: none; }
+  #shade { mix-blend-mode: multiply; pointer-events: none; }
+  #sunlight { mix-blend-mode: soft-light; pointer-events: none; }
+
+  /* a gentle vignette so the type sits on something */
+  #vig { position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 70% at 0% 100%, rgba(3,3,8,.55), rgba(3,3,8,0) 70%),
+      linear-gradient(to top, rgba(3,3,8,.78) 0%, rgba(3,3,8,.35) 22%, rgba(3,3,8,0) 42%),
+      linear-gradient(to bottom, rgba(3,3,8,.5) 0%, rgba(3,3,8,0) 16%); }
+
+
+  main { position: fixed; left: clamp(16px, 4vw, 48px); right: clamp(16px, 4vw, 48px); bottom: 136px; pointer-events: none; }
+  /* content arrives the way the days do: from far away, then rushing past the camera */
+  .copy { position: absolute; left: 0; bottom: 0; max-width: min(540px, 100%); opacity: 0; visibility: hidden; transform-origin: 30% 100%;
+    transform: scale(.55); filter: blur(6px);
+    transition: opacity 1.3s ease, transform 1.8s cubic-bezier(.2,.7,.2,1), filter 1.3s ease; }
+  .copy.on { opacity: 1; transform: none; filter: none; visibility: visible; }
+  .copy:not(.on) { transition: opacity 1s ease-in, transform 1.2s ease-in, filter 1s ease-in, visibility 0s linear 1.3s; }
+  /* a soft pool of shadow behind the words, so they read over bright marble by day */
+  .copy::before { content: ""; position: absolute; z-index: -1; inset: -70px -110px -40px -90px; pointer-events: none;
+    background: radial-gradient(ellipse 62% 58% at 38% 58%, rgba(6,5,10,.78), rgba(6,5,10,.45) 55%, rgba(6,5,10,0) 80%); }
+  .copy.past { opacity: 0; transform: scale(2.1); filter: blur(12px); transition-duration: 1s, 1.2s, 1s; transition-timing-function: ease-in; }
+  .eyebrow { display: block; margin-bottom: 12px; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--accent); }
+  .copy h1 { font-family: "Cormorant Garamond", serif; font-weight: 400; font-size: clamp(30px, 4vw, 52px); line-height: 1.02; margin: 0 0 12px; letter-spacing: -.005em; text-wrap: balance; text-shadow: 0 2px 30px rgba(0,0,0,.45); }
+  .copy h1 em { font-style: italic; color: var(--accent); }
+  .copy p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-dim); max-width: 40ch; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+
+  /* timeline: shows which stop we are at; each label is a button */
+  #timeline { position: fixed; left: max(clamp(16px, 4vw, 48px), env(safe-area-inset-left, 0px)); right: max(clamp(16px, 4vw, 48px), env(safe-area-inset-right, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); height: 40px; }
+  #track { position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--line); }
+  #fill { position: absolute; left: 0; top: 10px; height: 1px; width: 0; background: var(--ink); }
+  #knob { position: absolute; top: 6px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 12px rgba(255,217,160,.8); }
+  .era { background: none; border: 0; padding: 4px 0; margin: 0; font-family: inherit; cursor: pointer;
+    position: absolute; top: 16px; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; transform: translateX(-50%); transition: color .6s; }
+  .era.on, .era:hover { color: var(--ink); }
+  .era:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
+  .era::before { content: ""; position: absolute; left: 50%; top: -10px; width: 1px; height: 7px; background: var(--line); }
+  .era:first-of-type { transform: none; }
+  .era:first-of-type::before { left: 0; }
+  .era:last-of-type { transform: translateX(-100%); }
+  .era:last-of-type::before { left: 100%; }
+
+  /* ---------- Fountainhead and Forge: the title sits up in the oculus; the details spread around the pavilion floor ----------
+     --ox/--oy/--fy/--s are the oculus centre, the floor line and the stage scale in window pixels; --hw/--bw the head and body widths. All set by fit() */
+  .copy.mid { position: fixed; inset: 0; max-width: none; transform-origin: 50% 30%; pointer-events: none; }
+  .copy.mid::before { display: none; }
+  .copy.mid .head { position: absolute; left: calc(var(--ox) - var(--hw) / 2); top: var(--oy); width: var(--hw); translate: 0 -50%; text-align: center; }
+  .copy.mid .head::before { content: ""; position: absolute; z-index: -1; inset: -40px -80px; pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(6,5,12,.5), rgba(6,5,12,.25) 55%, rgba(6,5,12,0) 100%); }
+  .copy.mid .head h1 { font-size: clamp(28px, calc(52px * var(--s)), 56px); margin-bottom: 10px; }
+  .copy.mid .head p { margin: 0 auto; max-width: 34em; color: var(--ink); opacity: .94; font-family: "Cormorant Garamond", serif; font-weight: 500; font-size: clamp(17px, calc(21px * var(--s)), 23px); line-height: 1.38; letter-spacing: .005em; text-wrap: balance; hanging-punctuation: first; }
+  .copy.mid .head h1 + p::before { content: ""; display: block; width: 44px; height: 1px; margin: 0 auto 12px; background: currentColor; opacity: .45; }   /* thin rule above the lead */
+  .copy.mid .head h1, .copy.mid .head p { text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 2px 26px rgba(0,0,0,.5); }
+  /* by day the oculus is bright sky, so the title turns dark ink with a pale halo instead */
+  .copy.mid.day .head::before { background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(235,244,255,.55), rgba(235,244,255,.25) 55%, rgba(235,244,255,0) 100%); }
+  .copy.mid.day .head h1, .copy.mid.day .head p { color: #1c2234; text-shadow: 0 0 2px rgba(255,255,255,.6), 0 0 22px rgba(255,255,255,.7); }
+  .copy.mid.day .head h1 em { color: #8a5a1c; }
+  .copy.mid.day .head .eyebrow { color: #6b4716; }
+  .copy.mid .body { position: absolute; left: calc(var(--ox) - var(--bw) / 2); width: var(--bw); bottom: max(118px, calc(100vh - var(--fy))); }
+
+  /* ---------- Fountainhead: a tree from "Quantitative analysis" to two branches that flank the mosaic ---------- */
+  .copy.mid .tree { width: min(700px, calc(100vw - 32px)); left: calc(var(--ox) - min(700px, calc(100vw - 32px)) / 2); }
+  .tree::before { content: ""; position: absolute; z-index: -1; inset: -60px -120px -50px; pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 50% 55%, rgba(6,5,10,.62), rgba(6,5,10,.34) 55%, rgba(6,5,10,0) 100%); }
+  .rootnode { text-align: center; font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--accent); text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+  .fork { display: block; width: 100%; height: 26px; margin: 8px 0 10px; overflow: visible; }
+  .fork path { fill: none; stroke: var(--accent); stroke-width: 1; opacity: .6; vector-effect: non-scaling-stroke; }
+  .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10%; position: relative; }
+  /* each branch is centred under its drop of the fork; rows (title, line, logos, skills) line up across the two columns */
+  .branch { position: relative; text-align: center; display: grid; grid-template-rows: auto calc(2 * 1.45em) auto auto; justify-items: center; }
+  .branch h2 { margin: 0 0 10px; font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--ink); }
+  .branch .line { margin: 0 0 10px; max-width: none; font-size: 14px; font-style: italic; line-height: 1.45; color: rgba(240,234,224,.88); text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 18px rgba(0,0,0,.55); }
+  /* logos: a 2x2 grid between hairlines */
+  .marks { display: grid; grid-template-columns: auto auto; grid-auto-rows: 42px; gap: 2px 22px; justify-content: center; justify-items: center; align-items: center;
+    width: min(100%, 330px); margin: 6px 0 14px; padding: 10px 0; border-top: 1px solid rgba(240,234,224,.16); border-bottom: 1px solid rgba(240,234,224,.16);
+    color: var(--ink); opacity: .82; white-space: nowrap; }
+  .wm { display: inline-flex; align-items: center; height: 24px; line-height: 24px; white-space: nowrap; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+  .wm-meta { gap: 6px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  .wm-meta svg { width: 1.45em; height: 1.45em; fill: currentColor; }
+  .wm-img { width: auto; opacity: .95; }
+  /* each logo is sized by eye so the eight carry the same visual weight */
+  .wm-zyn { height: 20px; }
+  .wm-gazi { height: 19px; margin-top: -3px; }
+  .wm-sitehub { height: 16px; }
+  .wm-a16zi { height: 42px; }
+  .wm-jpmi { height: 18px; }
+  .wm-amp { height: 25px; margin-top: -4px; opacity: .9; }
+  .wm-bs { height: 26px; }
+  /* skills: pairs set either side of a central spine of small diamonds */
+  .skills2 { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; width: 100%; }
+  .skills2 li { position: relative; font-size: 13px; line-height: 2; white-space: nowrap; color: rgba(240,234,224,.88); text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 18px rgba(0,0,0,.55); }
+  .skills2 li:nth-child(odd) { text-align: right; }
+  .skills2 li:nth-child(even) { text-align: left; }
+  .skills2 li:nth-child(even)::before { content: ""; position: absolute; left: -18px; top: 50%; width: 4px; height: 4px; margin-top: -3px; transform: rotate(45deg); border: 1px solid var(--accent); opacity: .75; }
+
+  /* ---------- Forge: four numbered steps laid in an arc around the front of the floor ---------- */
+  .beats { margin: 0; padding: 0; list-style: none; counter-reset: b; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 28px; }
+  .beats li { counter-increment: b; position: relative; display: block; text-align: center; font-size: 14px; line-height: 1.5; color: rgba(240,234,224,.88); text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 18px rgba(0,0,0,.55); }
+  .beats li:nth-child(1), .beats li:nth-child(4) { translate: 0 calc(-70px * var(--s)); }   /* the outer two sit higher, following the curve of the floor */
+  .beats li::before { content: counter(b, decimal-leading-zero); display: block; margin: 0 auto 6px; font-family: "Cormorant Garamond", serif; font-weight: 500; font-size: 26px; line-height: 1; letter-spacing: .06em; font-variant-numeric: lining-nums; color: var(--accent); text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 18px rgba(0,0,0,.55); }
+  .beats li::after { content: ""; position: absolute; z-index: -1; inset: -40px -60px; pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 50% 55%, rgba(6,5,10,.6), rgba(6,5,10,.3) 55%, rgba(6,5,10,0) 100%); }
+  .beats b { display: block; margin-bottom: 8px; font-family: "Cormorant Garamond", serif; font-weight: 500; font-size: 26px; line-height: 1.1; color: var(--ink); }
+  .beats span { display: block; max-width: 44ch; font-size: 15px; line-height: 1.5; }
+
+  /* ---------- Reliquary: words on either side of the relic ---------- */
+  .copy.split { left: 0; right: 0; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 30vw) minmax(0, 1fr); align-items: stretch; transform-origin: 50% 100%; }
+  .copy.split::before { display: none; }
+  .side { position: relative; max-width: 420px; display: flex; flex-direction: column; justify-content: space-between; }
+  .side::before { content: ""; position: absolute; z-index: -1; inset: -60px -90px -40px -90px; pointer-events: none;
+    background: radial-gradient(ellipse 60% 58% at 50% 55%, rgba(6,5,10,.72), rgba(6,5,10,.4) 55%, rgba(6,5,10,0) 80%); }
+  .side.l { grid-column: 1; }
+  .side.r { grid-column: 3; justify-self: end; }
+  .outcomes { margin: 0; padding: 0; list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+  .outcomes li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--ink-dim); max-width: 46ch; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+  .outcomes li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid var(--accent); }
+  .outcomes b { display: block; font-weight: 500; color: var(--ink); }
+  .outcomes span { display: block; }
+
+  /* ---------- narrow windows and tablets ---------- */
+  @media (max-width: 760px) {
+    .branch .line { display: none; }
+    .beats { grid-template-columns: 1fr 1fr; row-gap: 16px; }
+    .beats li:nth-child(n) { translate: none; }
+    .copy.split { grid-template-columns: 1fr; row-gap: 18px; }
+    .side.l, .side.r { grid-column: 1; justify-self: start; }
+    .side.l p { display: none; }
+  }
+  /* ---------- phones ---------- */
+  @media (max-width: 560px) {
+    main { bottom: 120px; }
+    #steps { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+    .step { font-size: 11px; letter-spacing: .04em; padding: 8px 12px; gap: 6px; }
+    .era { font-size: 9px; letter-spacing: .16em; }
+    .copy h1 { font-size: 26px; }
+    .copy.mid .head p { font-size: 14px; line-height: 1.3; }
+    .copy.mid .head h1 + p::before { margin-bottom: 8px; }
+    /* Fountainhead: logos and skills each become a single centred column */
+    .branch { display: block; }
+    .marks { grid-template-columns: 1fr; grid-auto-rows: 19px; gap: 4px; padding: 6px 0; margin: 4px auto 8px; }
+    .wm { height: 18px; line-height: 18px; }
+    .wm-meta { font-size: 12px; }
+    .wm-meta svg { width: 1.3em; height: 1.3em; }
+    .wm-zyn { height: 15px; } .wm-gazi { height: 14px; } .wm-sitehub { height: 12px; }
+    .wm-a16zi { height: 24px; } .wm-jpmi { height: 14px; } .wm-amp { height: 20px; } .wm-bs { height: 20px; }
+    .skills2 { grid-template-columns: 1fr; }
+    .skills2 li:nth-child(n) { font-size: 12px; line-height: 1.5; white-space: normal; text-align: center; }
+    .skills2 li:nth-child(even)::before { content: none; }
+    /* Forge */
+    .beats li::before { font-size: 15px; margin-bottom: 2px; }
+    .beats b { font-size: 18px; margin-bottom: 4px; }
+    .beats span { font-size: 12px; line-height: 1.4; }
+    /* Reliquary */
+    .outcomes li { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<div id="view" aria-hidden="true">
+  <div id="stage">
+    <div class="layer" id="land">
+      <div class="layer zl" id="nightL"><div class="wrap"><img data-src="assets/barren-night.webp" alt=""></div><div class="wrap cityw"><img data-src="assets/city-night.webp" alt=""><canvas id="twinkle" width="887" height="444"></canvas></div></div>
+      <div class="layer zl" id="dayL"><div class="wrap"><img data-src="assets/barren-day.webp" alt=""></div><div class="wrap cityw"><img data-src="assets/city-day.webp" alt=""><canvas id="water" width="887" height="444"></canvas></div></div>
+    </div>
+    <div class="layer" id="horizon"></div>
+    <div class="layer" id="fg">
+    <div class="layer" id="sky">
+      <canvas id="skyc" width="860" height="380"></canvas>
+    </div>
+    <div class="layer" id="pav">
+      <img class="full" data-src="assets/pav-night.webp" alt=""><img class="full" id="pavDay" data-src="assets/pav-day.webp" alt="">
+    </div>
+    <div class="layer" id="temple">
+      <img class="full" data-src="assets/temple-night.webp" alt=""><img class="full" id="templeDay" data-src="assets/temple-day.webp" alt="">
+      <canvas id="glow" width="420" height="690"></canvas>
+    </div>
+    <canvas id="rays" width="836" height="471"></canvas>
+    <canvas id="burst" width="836" height="471"></canvas>
+    </div>
+    <div class="layer" id="shade"></div>
+    <div class="layer" id="sunlight"></div>
+  </div>
+  <div id="vig"></div>
+  <div id="grain"></div>
+</div>
+
+
+
+<main>
+  <section class="copy mid" data-era="0">
+    <div class="head">
+      <span class="eyebrow">I &nbsp;·&nbsp; Fountainhead</span>
+      <h1>Two disciplines. <em>One foundation.</em></h1>
+      <p>My work spans data science and finance, fields united by a common pursuit: understanding complex systems through quantitative methods.</p>
+    </div>
+    <div class="body tree">
+      <div class="rootnode">Quantitative analysis</div>
+      <svg class="fork" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 V12 M22.5 24 V12 H77.5 V24" /></svg>
+      <div class="branches">
+      <div class="branch">
+        <h2>Data science</h2>
+        <p class="line">Understanding behavior, improving products, and building intelligent systems.</p>
+        <div class="marks"><span class="wm wm-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></svg>Meta</span><img class="wm wm-img wm-zyn" src="assets/zynga.png" alt="Zynga"><img class="wm wm-img wm-gazi" src="assets/gazillion.png" alt="Gazillion"><img class="wm wm-img wm-sitehub" src="assets/sitehub.png" alt="SiteHub"></div>
+        <ul class="skills2"><li>Product analytics</li><li>Statistical modeling</li><li>Machine learning &amp; AI</li><li>Experimental design</li><li>Pipeline engineering</li><li>Data visualization</li></ul>
+      </div>
+      <div class="branch">
+        <h2>Finance</h2>
+        <p class="line">Understanding businesses, evaluating opportunities, and allocating capital.</p>
+        <div class="marks"><img class="wm wm-img wm-a16zi" src="assets/a16z-full.png" alt="Andreessen Horowitz"><img class="wm wm-img wm-jpmi" src="assets/jpmorgan.png" alt="J.P. Morgan"><img class="wm wm-img wm-amp" src="assets/amperage.png" alt="Amperage"><img class="wm wm-img wm-bs" src="assets/bearstearns.svg" alt="Bear Stearns"></div>
+        <ul class="skills2"><li>Financial modeling</li><li>Investment analysis</li><li>Market intelligence</li><li>Strategic finance</li><li>Due diligence</li><li>Capital raising</li></ul>
+      </div>
+    </div>
+    </div>
+  </section>
+  <section class="copy mid day" data-era="1">
+    <div class="head">
+      <span class="eyebrow">II &nbsp;·&nbsp; Forge</span>
+      <h1>Understanding is <em>constructed.</em></h1>
+      <p>Raw data provides the building material. Rigorous analysis reveals its underlying structure; empirical validation establishes its meaning.</p>
+    </div>
+    <ol class="body beats">
+      <li><b>Question</b><span>Identify the underlying question, challenge its assumptions, and establish what needs to be understood.</span></li>
+      <li><b>Gather</b><span>Assemble the relevant data, establish its integrity, and uncover its structure.</span></li>
+      <li><b>Model</b><span>Abstract complexity into financial, statistical, or computational models.</span></li>
+      <li><b>Test</b><span>Confront the model with reality, examine its limitations, and refine our understanding.</span></li>
+    </ol>
+  </section>
+  <section class="copy split" data-era="2">
+    <div class="side l">
+      <span class="eyebrow">III &nbsp;·&nbsp; Reliquary</span>
+      <h1>The architecture of <em>value creation.</em></h1>
+      <p>Applied quantitative understanding yields better products, more efficient operations, and stronger financial returns.</p>
+    </div>
+    <div class="side r">
+      <ul class="outcomes">
+        <li><b>Intelligent Systems</b><span>Automated workflows and novel capabilities through AI.</span></li>
+        <li><b>Better Products</b><span>Deeper engagement, retention and growth.</span></li>
+        <li><b>Stronger Economics</b><span>Higher margins and scalable unit economics.</span></li>
+        <li><b>Capital Opportunities</b><span>Compelling investment cases and access to capital.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav id="steps" aria-label="Move between sections">
+  <button class="step" id="back" type="button" data-go="0" hidden><span aria-hidden="true">←</span> <span class="lbl"></span></button>
+  <button class="step" id="next" type="button" data-go="1"><span class="lbl"></span> <span aria-hidden="true">→</span></button>
+</nav>
+<nav id="timeline" aria-label="Sections">
+  <div id="track"></div><div id="fill"></div><div id="knob"></div>
+  <button class="era on" type="button" data-go="0" style="left:0">Fountainhead</button>
+  <button class="era" type="button" data-go="1" style="left:50%">Forge</button>
+  <button class="era" type="button" data-go="2" style="left:100%">Reliquary</button>
+</nav>
+
+<script>
+(() => {
+  const W = 1672, H = 941;
+  const q = new URLSearchParams(location.search);
+  const SPEED = parseFloat(q.get('speed')) || 2;  // pace of the turning sky and the machine's pulse
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Timeline, in seconds of scene time
+  const DAY = 14;                    // one full day/night turn
+  // Three stops: Fountainhead (barren valley, night), Forge (the city, by day), Reliquary (night).
+  // Travelling between them is one dawn, then one dusk.
+  const STOPS = [DAY * 0.5, DAY * 1, DAY * 1.5];   // night -> one dawn -> day -> one dusk -> night
+  const NAMES = ['fountainhead', 'forge', 'reliquary'];
+  const TITLES = ['the Fountainhead', 'the Forge', 'the Reliquary'];
+  const HOME = '/';   // where "Back to Home" on the last stop leads
+  const CITY_A = DAY * 0.58, CITY_B = DAY * 0.92;      // barren valley gives way to the city on the way to the Forge
+  const TEMPLE_A = DAY * 1.12, TEMPLE_B = DAY * 1.42;  // pavilion becomes the reliquary on the way to the Reliquary
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), land = $('land');
+  const dayL = $('dayL'), nightL = $('nightL'), cityWraps = [...document.querySelectorAll('.cityw')];
+  const pavDay = $('pavDay'), temple = $('temple'), templeDay = $('templeDay');
+  const shade = $('shade'), sunlight = $('sunlight'), horizon = $('horizon');
+  const fill = $('fill'), knob = $('knob'), timeline = $('timeline');
+  const copies = [...document.querySelectorAll('.copy')], eras = [...document.querySelectorAll('.era')];
+  const backB = $('back'), nextB = $('next');
+
+  const once = fn => { let p; return () => p || (p = fn()); };   // run a loader a single time, however often it is asked for
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+  // cover-fit the stage to the window
+  let stageScale = 1;
+  function fit() {
+    const view = $('view');
+    const vw = view.clientWidth || innerWidth, vh = view.clientHeight || innerHeight;
+    const s = Math.max(vw / W, vh / H);
+    // on tall screens, keep the reliquary centred
+    // when the window is wider than the scene, crop mostly from the floor so the spire tips stay in view
+    const x = (vw - W * s) / 2, y = (vh - H * s) * 0.15;
+    stage.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    stageScale = s;
+    const r = document.documentElement.style, sx = v => x + v * s, sy = v => y + v * s;
+    r.setProperty('--s', s.toFixed(4));
+    r.setProperty('--ox', sx(836).toFixed(1) + 'px');
+    r.setProperty('--oy', Math.max(sy(150), 120).toFixed(1) + 'px');
+    r.setProperty('--hw', Math.min(640 * s, vw - 32).toFixed(1) + 'px');
+    r.setProperty('--fy', sy(850).toFixed(1) + 'px');
+    r.setProperty('--bw', Math.min(1180 * s, vw - 32).toFixed(1) + 'px');
+  }
+  addEventListener('resize', fit); fit();
+
+  // ---------- computer light ----------
+  const BW = 420, BH = 690;
+  const glowImg = new Image(), blurImg = new Image();
+  const glowC = $('glow').getContext('2d');
+  const off = document.createElement('canvas'); off.width = BW; off.height = BH; const oc = off.getContext('2d');
+  let glowReady = false;
+  const loadGlow = once(() => { glowImg.src = 'assets/glow.webp'; blurImg.src = 'assets/glow-blur.webp';
+    return Promise.all([glowImg.decode(), blurImg.decode()]).then(() => { glowReady = true; }).catch(() => {}); });
+
+  const N = 48; // gradient samples
+  function lightProfile(t) {
+    // heartbeat-ish breathing of the whole core
+    const beat = Math.pow(0.5 + 0.5 * Math.sin(t * 2.1), 3) * 0.35 + 0.18;
+    const prof = new Float32Array(N);
+    const bands = [];
+    for (let i = 0; i < 3; i++) bands.push({ y: 1 - ((t / 2.6 + i / 3) % 1), w: 0.045, a: 1.0 });   // rising
+    for (let i = 0; i < 2; i++) bands.push({ y: ((t / 3.7 + i / 2 + 0.17) % 1), w: 0.06, a: 0.75 }); // falling
+    // an occasional surge that runs the full height
+    const sp = (t % 7.5) / 1.4; if (sp < 1) bands.push({ y: 1 - sp, w: 0.12, a: 1.3 });
+    for (let k = 0; k < N; k++) {
+      const y = k / (N - 1); let v = beat;
+      for (const b of bands) { const d = (y - b.y) / b.w; v += b.a * Math.exp(-d * d); }
+      prof[k] = clamp(v, 0, 1.6);
+    }
+    return prof;
+  }
+  function paintGlow(t, strength) {
+    if (!glowReady) return;
+    const prof = lightProfile(t);
+    const g = oc.createLinearGradient(0, 0, 0, BH);
+    for (let k = 0; k < N; k++) g.addColorStop(k / (N - 1), `rgba(255,255,255,${clamp(prof[k])})`);
+    glowC.clearRect(0, 0, BW, BH);
+    // sharp filaments
+    oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, BW, BH); oc.drawImage(glowImg, 0, 0);
+    oc.globalCompositeOperation = 'destination-in'; oc.fillStyle = g; oc.fillRect(0, 0, BW, BH);
+    glowC.globalAlpha = strength; glowC.drawImage(off, 0, 0);
+    // bloom
+    oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, BW, BH); oc.drawImage(blurImg, 0, 0);
+    oc.globalCompositeOperation = 'destination-in'; oc.fillStyle = g; oc.fillRect(0, 0, BW, BH);
+    glowC.globalAlpha = strength * 0.7; glowC.drawImage(off, 0, 0);
+    glowC.globalAlpha = 1;
+  }
+
+  // ---------- oculus sky ----------
+  const SX = 415, SW = 860, SH = 380, PIV_X = 845 - SX, PIV_Y = 175;
+  const SUN_Y = -15;   // the sun: centred over the oculus, just beyond its top edge
+  const skyC = $('skyc').getContext('2d');
+  const skyN = new Image(), skyD = new Image(), skyM = new Image();
+  let skyReady = false;
+  // the night sky and the oculus mask are always needed; the day dome joins when it has loaded
+  const loadSky = () => { skyN.src = 'assets/sky-night.webp'; skyM.src = 'assets/oculus-mask.png';
+    return Promise.all([skyN.decode(), skyM.decode()]).then(() => { skyReady = true; }).catch(() => {}); };
+  const loadDome = once(() => { skyD.src = 'assets/sky-dome.webp'; return skyD.decode().then(() => { skyD.ok = true; }).catch(() => {}); });
+  skyN.ok = true;
+  function paintSky(angle, layers, lx, ly, twilight, sunGlow) {
+    if (!skyReady) return;
+    const c = skyC;
+    // draw at the screen's real resolution so the sky is as sharp as the landscapes
+    const R = Math.min(2.5, Math.max(1, stageScale * (devicePixelRatio || 1)));
+    const cw = Math.round(SW * R), ch = Math.round(SH * R);
+    if (c.canvas.width !== cw) { c.canvas.width = cw; c.canvas.height = ch; }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
+    c.imageSmoothingQuality = 'high';
+    for (const L of layers) {   // bottom to top
+      if (L.alpha < 0.002 || !L.img.ok) continue;
+      c.setTransform(R, 0, 0, R, PIV_X * R, PIV_Y * R); c.rotate(angle); c.scale(L.scale, L.scale);
+      c.globalAlpha = L.alpha; c.drawImage(L.img, -L.img.width / 2, -L.img.height / 2);
+    }
+    c.globalAlpha = 1;
+    c.setTransform(R, 0, 0, R, 0, 0);
+    if (sunGlow > 0.01) { // the sun sits just past the top of the oculus: no disc, only a flood of light that breathes
+      const g = c.createRadialGradient(PIV_X, SUN_Y, 0, PIV_X, SUN_Y, 620);
+      g.addColorStop(0, `rgba(255,255,248,${sunGlow})`); g.addColorStop(0.1, `rgba(255,252,235,${0.9 * sunGlow})`);
+      g.addColorStop(0.3, `rgba(255,242,205,${0.6 * sunGlow})`); g.addColorStop(0.6, `rgba(255,230,175,${0.22 * sunGlow})`); g.addColorStop(1, 'rgba(255,220,150,0)');
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(0, 0, SW, SH); c.globalCompositeOperation = 'source-over';
+    }
+    if (twilight > 0.01) { // warm sky on the side the sun is rising or setting
+      const g = c.createRadialGradient(lx - SX, ly, 0, lx - SX, ly, 700);
+      g.addColorStop(0, `rgba(255,140,70,${0.55 * twilight})`); g.addColorStop(1, 'rgba(255,120,90,0)');
+      c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+    }
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(skyM, SX, 0, SW, SH, 0, 0, SW, SH);   // still in the R-scaled transform
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- dolly zoom ----------
+  // raising the pointer toward the oculus pushes the world beyond the colonnade in while the pavilion holds still
+  let zTarget = 0, zoomNow = 0, zVel = 0, yawTarget = 0, yaw = 0, yawVel = 0;
+  // critically damped spring: follows the pointer at an even pace, no lurches at start or stop
+  const spring = (x, v, target, dt, w) => { const a = w * w * (target - x) - 2 * w * v; v += a * dt; return [x + v * dt, v]; };
+  const fg = $('fg');
+  if (matchMedia('(pointer: fine)').matches && !reduce) {
+    addEventListener('pointermove', e => { zTarget = clamp((0.5 - e.clientY / innerHeight) * 2, -1, 1); yawTarget = clamp(e.clientX / innerWidth, 0, 1) * 2 - 1; });
+    document.addEventListener('pointerleave', () => { zTarget = 0; yawTarget = 0; });
+  }
+  if (!reduce) {
+    // arrow keys do the same dolly: up pushes into the pavilion, down pulls back
+    addEventListener('keydown', e => {
+      if (e.target === timeline) return;
+      if (e.key === 'ArrowUp') { zTarget = clamp(zTarget + 0.34, -1, 1); e.preventDefault(); }
+      if (e.key === 'ArrowDown') { zTarget = clamp(zTarget - 0.34, -1, 1); e.preventDefault(); }
+    });
+  }
+
+  // ---------- grain ----------
+  const grain = $('grain');
+  (() => {
+    const g = document.createElement('canvas'); g.width = g.height = 160; const gc = g.getContext('2d');
+    const im = gc.createImageData(160, 160);
+    for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() < 0.5 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = (Math.random() * 120) | 0; }
+    gc.putImageData(im, 0, 0); grain.style.backgroundImage = `url(${g.toDataURL()})`;
+  })();
+  // write a style only when its value changes, so idle layers are never repainted
+  const styleCache = new WeakMap();
+  function setStyle(el, prop, v) {
+    let m = styleCache.get(el); if (!m) styleCache.set(el, m = {});
+    if (m[prop] !== v) { m[prop] = v; el.style[prop] = v; }
+  }
+
+  // ---------- sun rays ----------
+  // soft shafts of light falling from the upper left, each breathing and swaying on its own rhythm
+  const raysC = $('rays'), rc = raysC.getContext('2d');
+  const beam = document.createElement('canvas'); beam.width = 64; beam.height = 512;
+  (() => {
+    const b = beam.getContext('2d'), im = b.createImageData(64, 512);
+    for (let y = 0; y < 512; y++) {
+      const v = y / 511, along = Math.pow(Math.min(1, v / 0.3), 1.5) * (0.55 + 0.45 * (1 - v));   // fades in at the top, out toward the floor
+      for (let x = 0; x < 64; x++) {
+        const h = (x - 31.5) / 32, across = Math.exp(-h * h * 4.5) * (1 - h * h);
+        const i = (y * 64 + x) * 4; im.data[i] = 255; im.data[i + 1] = 236; im.data[i + 2] = 190; im.data[i + 3] = 255 * along * Math.max(0, across);
+      }
+    }
+    b.putImageData(im, 0, 0);
+  })();
+  // shafts fan down from the sun past the top of the oculus. Each one forms, drifts and dissolves on its own,
+  // and is replaced by a new one somewhere else, so the pattern never repeats
+  const SUN_X = 845, R_FOOT = 840;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function newRay(now, fresh) {
+    const life = rnd(9, 22);                                          // in clock units (about 2 per second)
+    return { foot: rnd(250, 1450), w: rnd(18, 120), drift: rnd(-9, 9), life, born: fresh ? now - rnd(0, life) : now, peak: rnd(0.35, 1) };
+  }
+  let rays = null, raysOn = false;
+  function paintRays(time, k, pulse) {
+    if (k < 0.003) { if (raysOn) { rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, 836, 471); setStyle(raysC, 'opacity', '0'); raysOn = false; } return; }
+    if (!rays) rays = Array.from({ length: 16 }, () => newRay(time, true));
+    raysOn = true; setStyle(raysC, 'opacity', k.toFixed(3));
+    rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, 836, 471);
+    rc.globalCompositeOperation = 'lighter';
+    const heat = 0.85 + 1.5 * (pulse - 0.9);                          // a gentle swell and ebb with the sun
+    // a broad, faint wash of light under the sun, and a soft pool where it meets the floor
+    rc.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    rc.globalAlpha = 0.22 * heat;                                     // one very wide, soft-edged shaft
+    rc.drawImage(beam, SUN_X - 520, SUN_Y, 1040, R_FOOT - SUN_Y);
+    rc.globalAlpha = 1;
+    rc.setTransform(0.5, 0, 0, 0.11, 0, 0);
+    const pg = rc.createRadialGradient(SUN_X, R_FOOT / 0.22, 0, SUN_X, R_FOOT / 0.22, 600);
+    pg.addColorStop(0, `rgba(255,236,190,${0.4 * heat})`); pg.addColorStop(0.5, `rgba(255,226,170,${0.15 * heat})`); pg.addColorStop(1, 'rgba(255,220,160,0)');
+    rc.fillStyle = pg; rc.fillRect(0, 0, 3344, R_FOOT / 0.22 * 2);
+    for (let i = 0; i < rays.length; i++) {
+      let r = rays[i];
+      if (time - r.born > r.life || time < r.born) r = rays[i] = newRay(time, false);
+      const age = (time - r.born) / r.life, env = Math.pow(Math.sin(Math.PI * age), 2);
+      const fx = r.foot + r.drift * (time - r.born);                  // the foot slides slowly as the shaft lives
+      const dx = fx - SUN_X, dy = R_FOOT - SUN_Y, len = Math.hypot(dx, dy);
+      rc.globalAlpha = 0.32 * r.peak * env * heat;
+      rc.setTransform(0.5, 0, 0, 0.5, SUN_X * 0.5, SUN_Y * 0.5);     // canvas is half resolution; light is soft anyway
+      rc.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+      rc.drawImage(beam, -r.w / 2, 0, r.w, len);
+    }
+    rc.globalAlpha = 1; rc.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- the reliquary arrives ----------
+  // as the light fades, a column of warm light rises from the centre of the floor where the machine will stand;
+  // it flares, and a ring of light spreads out from there, with the reliquary appearing inside the ring
+  const burstC = $('burst'), bc = burstC.getContext('2d');
+  const BX = 836, BY = 805;               // the centre of the pavilion's floor mosaic
+  const REVEAL_MAX = 1500;
+  const column = document.createElement('canvas'); column.width = 64; column.height = 512;
+  (() => {
+    const b = column.getContext('2d'), im = b.createImageData(64, 512);
+    for (let y = 0; y < 512; y++) {
+      const v = y / 511, along = Math.pow(v, 0.7);                       // brightest at the floor (bottom), fading upward
+      for (let x = 0; x < 64; x++) {
+        const h = (x - 31.5) / 32, across = Math.exp(-h * h * 5) * (1 - h * h);
+        const i = (y * 64 + x) * 4; im.data[i] = 255; im.data[i + 1] = 238; im.data[i + 2] = 200; im.data[i + 3] = 255 * along * Math.max(0, across);
+      }
+    }
+    b.putImageData(im, 0, 0);
+  })();
+  const revealOf = k => smooth(0.4, 0.82, k);
+  let burstOn = false;
+  function paintBurst(k, time) {
+    const rise = smooth(0.05, 0.45, k) * (1 - smooth(0.7, 1, k));      // the column of light
+    const flare = Math.pow(Math.sin(Math.PI * clamp((k - 0.3) / 0.35)), 2);   // its peak, as the ring sets out
+    const rv = revealOf(k), ringA = rv > 0 && rv < 1 ? Math.sin(Math.PI * rv) : 0;
+    if (rise < 0.004 && ringA < 0.004) { if (burstOn) { bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, 836, 471); burstOn = false; } return; }
+    burstOn = true;
+    bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, 836, 471);
+    bc.globalCompositeOperation = 'lighter';
+    // the column: rises from the floor, widening and brightening, with a slow shimmer
+    const shimmer = 0.85 + 0.15 * Math.sin(time * 2.2);
+    const h = 120 + 760 * smooth(0.05, 0.4, k), w = 60 + 220 * flare;
+    bc.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    bc.globalAlpha = Math.min(1, rise * shimmer * (0.7 + 0.6 * flare));
+    bc.drawImage(column, BX - w / 2, BY - h, w, h);
+    bc.globalAlpha = Math.min(1, 0.5 * rise * shimmer * (0.7 + 0.6 * flare));
+    bc.drawImage(column, BX - w * 1.6, BY - h * 1.1, w * 3.2, h * 1.1);   // soft halo around it
+    bc.globalAlpha = 1;
+    // pool on the floor under the column
+    bc.setTransform(0.5, 0, 0, 0.16, 0, 0);
+    const pool = bc.createRadialGradient(BX, BY / 0.32, 0, BX, BY / 0.32, 260 + 500 * flare);
+    pool.addColorStop(0, `rgba(255,244,215,${0.85 * Math.max(rise, ringA)})`); pool.addColorStop(1, 'rgba(255,230,180,0)');
+    bc.fillStyle = pool; bc.fillRect(0, 0, 3344, BY / 0.32 * 2);
+    // the ring of light: its bright edge rides exactly on the edge of the reliquary as it appears
+    if (ringA > 0) {
+      const R = rv * REVEAL_MAX;
+      bc.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      const g = bc.createRadialGradient(BX, BY, Math.max(0, R - 160), BX, BY, R + 60);
+      g.addColorStop(0, 'rgba(255,240,205,0)'); g.addColorStop(0.72, `rgba(255,240,205,${0.5 * ringA})`);
+      g.addColorStop(0.9, `rgba(255,252,240,${0.95 * ringA})`); g.addColorStop(1, 'rgba(255,240,205,0)');
+      bc.fillStyle = g; bc.fillRect(0, 0, 1672, 941);
+    }
+    bc.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- the night city hums ----------
+  // light points found in the night city image (x, y, warm?): each twinkles on its own rhythm,
+  // a few flash brightly now and then, and slow waves of brightness roll across the districts
+  const LIGHTS_RAW = [1321,524,1,1607,594,1,1166,531,1,1144,442,1,1321,533,1,1610,591,1,1164,552,1,1140,447,1,1727,583,2,131,409,1,1646,550,1,1321,501,1,164,465,1,162,382,3,1170,551,1,1330,554,1,572,542,3,1261,565,1,584,511,1,1169,605,1,130,428,1,1319,502,1,162,405,1,1172,543,1,1014,460,1,161,363,1,158,597,1,1734,561,1,582,582,2,600,525,3,170,445,1,1603,576,1,152,473,1,1153,550,1,153,397,3,1248,570,1,587,511,1,598,543,3,1139,446,1,155,444,1,1258,502,3,1632,434,1,591,520,1,1174,428,1,1618,407,0,1317,478,1,590,520,1,161,427,1,1326,348,1,1036,436,0,51,559,1,579,527,2,1244,595,1,1146,538,1,1320,530,1,1329,575,1,1038,484,1,599,513,1,165,388,3,131,413,1,733,445,3,1173,605,1,557,601,1,1244,612,3,749,471,1,1533,465,1,1329,554,1,1317,476,1,1609,593,1,482,456,1,1161,434,1,161,376,1,1172,430,1,1619,413,1,1611,587,1,561,490,1,1151,437,1,1005,408,0,1630,430,1,598,582,2,155,419,1,1326,462,3,1727,611,3,165,360,1,1321,523,1,161,480,1,154,441,1,162,603,1,584,610,2,1625,519,0,1167,428,1,1249,565,1,165,426,1,1006,414,0,133,575,1,40,467,0,1639,594,1,165,399,3,1622,554,1,133,519,1,1628,380,3,152,467,1,1631,550,3,154,411,3,1262,570,1,1326,486,1,1039,456,1,1326,559,1,141,575,1,1018,470,1,1171,605,1,1330,579,1,163,483,1,1534,481,1,130,426,1,1321,476,1,1530,388,0,156,472,1,139,342,3,164,463,1,1618,408,0,1626,391,3,1152,582,3,171,481,1,1619,428,1,1017,471,1,748,468,1,153,434,1,165,412,1,707,421,1,559,594,1,1018,468,1,1252,570,1,1625,358,1,1134,480,0,736,506,1,572,511,1,39,520,3,130,429,1,1734,582,1,161,596,1,1616,446,1,1322,342,1,1322,529,1,173,467,1,1325,552,1,1320,492,1,1249,602,1,1322,530,1,152,471,1,1618,608,2,750,470,1,1321,499,1,172,445,1,1146,551,1,589,468,1,692,473,1,577,620,2,1151,522,1,1610,584,1,1150,554,1,1324,495,1,50,554,1,48,542,3,161,353,1,1326,488,1,739,485,3,1255,564,1,156,478,1,1326,339,1,161,358,1,1156,548,1,1334,435,1,488,524,2,1331,581,1,148,607,3,1167,605,1,1321,489,1,1623,544,1,486,453,1,723,471,1,152,475,1,1146,442,1,557,509,0,1148,477,1,137,594,1,1321,356,1,1015,471,1,1328,580,1,161,337,3,1044,495,1,1327,545,1,1242,406,1,165,364,1,1184,570,1,482,447,1,725,443,3,165,371,1,1141,573,3,703,500,0,172,482,1,1160,434,1,163,431,1,165,420,1,157,473,1,1326,579,1,1059,521,0,173,446,1,1617,507,3,1160,550,1,1531,442,1,1324,545,1,1335,449,1,155,577,3,1640,321,0,156,595,1,131,410,1,562,590,1,173,464,1,161,483,1,154,450,1,165,418,1,1629,340,0,1147,549,1,725,418,0,1728,596,1,1629,583,1,718,464,3,1170,427,1,1631,471,2,1008,405,0,1054,475,1,577,522,1,164,340,1,158,445,1,1320,483,1,1151,552,1,1323,555,1,595,543,3,755,437,2,162,480,1,1138,573,3,579,601,1,1609,478,1,1317,487,1,1334,463,1,1151,550,1,1335,451,1,487,453,1,1043,412,0,486,475,1,161,418,1,1183,426,1,153,439,1,1326,553,1,1250,602,1,1608,594,1,1253,452,0,1319,503,1,1611,581,1,1611,585,1,1326,330,1,1259,556,2,1262,564,1,1324,578,1,1334,434,1,155,436,1,1332,524,1,165,438,1,1610,565,1,1327,548,1,138,568,3,1639,595,1,562,511,0,583,403,0,165,467,1,1175,570,1,750,402,2,129,441,1,488,341,1,606,542,1,137,595,1,47,519,3,152,482,1,1611,478,1,1056,495,1,1326,550,1,148,358,2,1638,345,1,1641,428,1,161,345,3,707,472,3,1013,451,3,165,462,1,1613,560,1,237,455,1,153,475,1,751,454,2,164,464,1,156,429,1,1324,548,1,1610,556,0,148,325,3,1648,340,1,1176,537,1,154,302,1,726,394,2,173,392,3,1319,529,1,562,542,3,1318,495,1,1025,473,1,173,398,3,553,542,1,1249,405,0,754,433,0,161,370,1,1645,392,3,1641,595,1,734,469,1,1320,518,1,608,507,1,482,463,1,595,600,0,162,439,1,1016,472,1,139,407,3,1045,495,1,51,561,1,1326,547,1,165,444,1,1177,425,1,1626,579,3,1645,587,1,1151,439,1,1324,531,1,1607,559,0,1167,429,1,153,607,1,1604,592,1,1633,592,1,154,309,1,1040,451,1,1328,530,1,1628,464,3,1323,548,1,1647,337,1,561,597,1,155,482,1,157,443,1,1159,570,3,149,593,1,1334,443,1,1258,602,1,737,442,1,1626,528,0,1254,570,1,1325,490,1,1641,435,1,1325,491,1,129,434,1,1143,469,3,1005,404,0,587,403,0,1331,522,1,483,452,1,1323,545,1,1247,570,1,1016,473,1,156,470,1,602,520,3,1253,570,1,723,406,0,158,444,1,1165,430,1,1318,498,1,1643,588,1,1320,521,1,1633,516,1,1318,507,1,161,348,3,131,414,1,1334,464,1,1185,547,1,158,443,1,716,454,3,1034,416,0,560,590,1,154,443,1,1155,550,1,1167,431,1,165,443,1,718,530,3,749,470,1,570,516,1,1628,488,3,147,594,1,1621,547,1,1320,476,1,1325,573,1,1334,442,1,1628,457,3,240,455,1,1326,338,1,1325,559,1,1327,580,1,1168,430,1,167,534,3,1325,484,1,1619,552,1,1629,532,1,135,575,1,1135,451,1,1630,608,2,1531,452,1,131,415,1,740,470,1,1633,435,1,1335,455,1,1321,483,1,1625,359,1,1638,593,1,1612,509,3,165,425,1,1158,436,1,154,307,1,1035,422,0,1320,529,1,1644,352,1,1183,422,1,1623,545,1,161,424,1,734,470,1,1144,546,1,169,477,1,1328,554,1,481,360,1,554,598,1,165,434,1,739,471,1,1243,510,2,1335,458,1,1029,494,1,1325,533,1,1644,339,1,1619,622,2,728,411,0,1320,370,3,1045,494,1,164,382,1,1255,476,1,164,431,1,171,376,3,1144,452,1,1185,605,1,1320,513,1,482,466,1,1321,519,1,727,510,1,153,467,1,1317,475,1,1326,476,1,1150,543,1,1047,523,2,153,482,1,749,407,0,1323,558,1,156,481,1,1326,464,3,1256,564,1,1324,574,1,140,575,1,1143,470,3,169,479,1,482,470,1,152,479,1,1327,533,1,144,587,1,588,468,1,733,444,3,585,620,2,1184,426,1,1164,481,1,154,304,1,1626,432,0,165,405,1,1634,331,0,139,478,1,162,444,1,1320,481,1,726,451,3,1261,564,1,1637,593,1,1181,570,1,164,445,1,1327,581,1,1603,575,1,151,478,1,739,472,1,1322,336,1,1321,521,1,161,366,1,172,480,1,1610,587,1,1611,592,1,1146,547,1,153,375,3,1322,559,1,162,380,1,1017,470,1,1643,340,1,1608,595,1,1630,442,0,1057,495,1,1251,570,1,1630,511,0,1157,543,1,165,379,1,157,439,1,1610,564,1,1642,595,1,1317,485,1,1633,388,3,1320,482,1,1153,435,1,1160,548,1,154,410,3,1164,549,1,1322,533,1,1611,549,0,482,465,1,1643,593,1,152,481,1,1608,593,1,699,512,3,1633,351,1,162,478,1,165,387,3,162,445,1,129,519,1,1261,595,1,1158,534,1,165,608,1,1259,570,1,164,435,1,606,425,1,1631,458,2,1321,484,1,165,431,1,168,480,1,1333,541,1,1326,480,1,1154,455,3,742,470,1,129,432,1,164,418,1,1147,441,1,1059,496,1,1636,546,3,1620,542,1,1325,550,1,131,411,1,1174,429,1,741,471,1,557,543,1,562,515,1,1034,458,3,1611,589,1,723,511,1,1616,464,1,487,433,0,1636,347,1,1018,469,1,129,433,1,701,539,1,1728,558,3,1628,534,1,1319,508,1,1325,489,1,153,376,3,691,472,1,1321,475,1,557,589,1,1159,550,1,1161,544,1,1134,555,3,1006,427,0,558,600,1,1158,550,1,1149,553,1,1154,551,1,1042,494,1,1633,596,1,1330,545,1,165,390,3,1612,561,1,1179,611,3,1320,369,3,1320,498,1,158,608,1,736,507,1,1047,491,1,1616,463,1,1605,580,1,1326,546,1,1326,580,1,1638,594,1,1320,484,1,1143,443,1,1320,531,1,720,434,0,162,406,1,1335,491,3,602,519,3,165,436,1,1032,407,0,1166,430,1,1639,322,0,1239,387,0,557,563,3,1611,564,1,582,502,1,1326,483,1,724,471,3,1260,570,1,1137,447,1,1260,564,1,566,402,0,1616,555,1,1638,596,1,137,592,1,163,472,1,134,452,3,129,435,1,1151,551,1,1626,515,2,161,407,1,482,369,1,1321,477,1,155,595,1,1325,545,1,1619,376,1,1182,426,1,133,568,1,1616,470,1,172,446,1,1641,342,1,1172,569,3,1320,523,1,1529,449,1,174,433,1,1642,575,1,155,420,1,1255,403,0,1733,537,3,1325,480,1,1321,482,1,552,595,1,156,433,1,1134,606,1,1646,338,1,157,481,1,554,490,1,1321,534,1,1173,601,1,157,608,1,165,394,3,1326,531,1,559,466,1,143,594,1,1141,496,1,1042,481,1,1615,557,1,1335,448,1,1611,563,1,1320,511,1,1322,575,1,1253,404,0,1057,515,2,1325,515,1,162,413,1,1321,522,1,694,471,1,692,543,1,1326,351,1,130,438,1,487,429,0,1160,553,1,482,472,1,1329,545,1,726,510,1,167,457,1,153,466,1,164,466,1,130,433,1,1320,547,1,1734,522,0,1642,594,1,165,464,1,726,428,1];
+  const twC = $('twinkle'), tw = twC.getContext('2d');
+  const sprite = w => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+    const r = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+    r.addColorStop(0, w ? 'rgba(255,250,225,1)' : 'rgba(225,240,255,1)'); r.addColorStop(0.3, w ? 'rgba(255,205,120,.55)' : 'rgba(120,170,255,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 16, 16); return c; };
+  const SPR = [sprite(0), sprite(1)];
+  const LIGHTS = [];
+  for (let i = 0; i < LIGHTS_RAW.length; i += 3) {
+    const r = Math.random();
+    const f = LIGHTS_RAW[i + 2], dark = f >= 2;   // bit 1: warm light; bit 2: sits on dark ground, so it can fade right out
+    LIGHTS.push({ x: LIGHTS_RAW[i] / 2, y: LIGHTS_RAW[i + 1] / 2, w: f & 1, ph: Math.random() * 6.283,
+      sp: 0.6 + Math.random() * 1.4, kind: dark ? (r < 0.25 ? 2 : 1) : (r < 0.35 ? 3 : 0), sz: 3 + Math.random() * 3 });
+  }
+  let twOn = false;
+  function paintTwinkle(time, k) {
+    if (k < 0.01) { if (twOn) { tw.clearRect(0, 0, 887, 444); twOn = false; } return; }
+    twOn = true;
+    tw.clearRect(0, 0, 887, 444);
+    for (const L of LIGHTS) {
+      // on: how much extra brightness this light adds right now (0 to 1)
+      let on;
+      if (L.kind === 1) { const v = Math.sin(time * L.sp * 0.22 + L.ph); on = clamp(v * 3 + 0.5); }            // windows switching on and off every so often
+      else if (L.kind === 2) on = 0.55 + 0.45 * Math.sin(time * L.sp * 3.1 + L.ph) * Math.sin(time * 1.3 + L.ph * 3);   // lamps that flicker
+      else if (L.kind === 3) {               // lights on bright structures can't go dark, so they swell brighter now and then
+        const v = Math.max(0, Math.sin(time * L.sp * 0.3 + L.ph)); if (v < 0.05) continue;
+        tw.globalCompositeOperation = 'lighter'; tw.globalAlpha = v * v * 0.55 * k;
+        const s3 = L.sz * (1 + 0.25 * v); tw.drawImage(SPR[L.w], L.x - s3 / 2, L.y - s3 / 2, s3, s3); continue;
+      }
+      else {                                 // the rest glint now and then
+        const v = Math.sin(time * L.sp * 0.5 + L.ph * 2); if (v < 0.75) continue;
+        on = (v - 0.75) * 4;
+      }
+      // lights only ever brighten (darkening patches showed as black dots in some browsers), so the swell is stronger
+      const sz = L.sz * (1 + 0.25 * on);
+      tw.globalCompositeOperation = 'lighter'; tw.globalAlpha = on * 0.5 * k;
+      tw.drawImage(SPR[L.w], L.x - sz / 2, L.y - sz / 2, sz, sz);
+    }
+    tw.globalAlpha = 1; tw.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- the day city's water moves ----------
+  // sunlight glitters on the lake and river, and the waterfalls pour (a streaked texture scrolling down inside each fall)
+  const waterC = $('water'), wc = waterC.getContext('2d');
+  const waterImg = new Image(), fallsImg = new Image();
+  const WATER_Y0 = 270;                       // the water band's offset in the half-resolution frame
+  let waterReady = false;
+  const loadWater = once(() => { waterImg.src = 'assets/city-water.webp'; fallsImg.src = 'assets/city-falls.png';
+    return Promise.all([waterImg.decode(), fallsImg.decode()]).then(() => { waterReady = true; }).catch(() => {}); });
+  const GLINTS_RAW = [450.5,302.5,416.5,300.0,449.5,300.5,497.0,300.5,454.0,300.5,586.5,303.0,407.5,303.0,459.5,303.0,495.5,299.5,451.5,302.0,591.5,298.0,447.5,298.0,429.5,302.0,574.0,298.0,507.5,305.0,526.0,304.5,498.0,301.5,489.0,304.0,584.5,299.5,506.5,299.5,520.0,297.5,517.5,303.5,488.0,301.0,593.5,300.5,495.5,302.5,429.0,298.5,449.0,298.5,504.5,300.5,503.0,303.5,446.0,298.5,457.5,299.0,517.0,302.0,525.5,304.0,506.0,302.5,413.0,299.0,497.0,305.5,515.0,300.5,581.5,299.5,412.0,305.5,433.0,299.0,511.5,305.0,491.0,301.5,437.5,298.0,493.0,303.0,450.5,305.5,430.0,302.0,423.5,303.0,434.0,305.5,428.5,298.5,448.5,301.5,502.0,303.5,505.5,305.5,522.0,304.0,512.5,305.0,571.0,304.0,529.0,300.5,578.5,304.0,513.5,305.0,590.5,303.5,582.0,298.0,504.5,305.0,531.0,298.5,572.5,305.0,495.5,301.5,523.5,299.5,573.5,300.0,520.5,299.0,571.5,302.0,574.5,304.5,414.5,302.5,451.0,304.0,581.0,303.5,593.0,304.0,593.0,302.0,529.5,305.0,520.0,300.5,516.5,305.0,581.5,303.0,524.5,305.0,505.5,304.0,581.0,301.0,445.5,305.0,571.5,299.0,452.0,298.5,412.0,304.0,416.5,301.0,583.5,301.5,531.5,298.5,573.5,299.0,490.5,300.5,428.5,303.0,418.0,298.0,423.0,300.0,589.5,304.5,422.0,301.5,521.5,303.0,455.5,304.0,520.0,303.0,579.0,305.0,516.0,301.0,455.5,303.0,530.5,305.5,496.5,302.0,566.5,303.0,410.0,303.5,573.0,298.0,446.5,303.5,446.0,302.0,410.5,305.5,592.0,300.0,528.0,304.5,505.5,304.5,576.5,304.0,409.0,303.5,524.0,305.0,574.0,305.5,456.0,303.5,518.5,305.0,503.0,300.0,445.5,297.5,457.5,299.5,493.5,302.0,518.5,304.5,495.5,300.5,423.5,305.0,440.0,302.5,525.5,305.5,532.0,297.5,570.5,303.0,491.5,297.5,518.5,300.5,435.0,302.5,501.5,305.0,424.0,300.0,420.0,300.5,593.0,298.5,445.5,305.5,424.0,304.5,439.0,300.5,500.0,305.5,410.5,298.0,452.5,305.5,581.0,304.5,439.5,305.5,412.5,303.0,571.0,305.0,521.5,304.0,505.0,304.5,459.5,299.0,592.5,303.5,500.5,301.5,493.5,303.0,433.5,301.5,490.5,303.0,517.0,299.5,530.0,305.0,422.0,298.5,521.5,301.5,572.0,299.0,414.0,303.5,572.0,304.0,507.0,299.5,488.5,298.5,493.5,305.5,577.0,304.5,505.5,305.0,590.5,302.0,573.0,302.0,421.0,298.0,516.5,301.0,427.0,300.5,441.0,304.5,524.0,302.5,455.5,300.5,578.0,303.5,525.5,300.0,518.0,300.5,579.5,303.0,498.5,301.5,448.0,303.5,461.5,298.5,422.0,297.5,516.0,305.0,428.0,298.0,494.0,302.5,462.0,298.5,461.0,300.0,594.5,301.5,527.0,304.5,514.5,298.5,587.5,305.0,454.0,298.5,452.0,305.5,581.0,298.5,494.0,299.5,462.0,303.5,509.0,300.5,455.5,302.5,498.5,302.5,499.5,297.5,498.0,302.5,444.5,298.0,409.5,300.5,571.5,305.0,513.0,299.5,443.5,305.5,584.5,303.5,585.0,297.5,496.0,298.0,504.5,301.5,527.5,303.0,591.0,305.0,499.0,298.0,459.0,299.5,513.0,302.5,454.0,299.5,412.5,301.0,422.5,299.0,436.5,304.5,428.0,297.5,443.0,297.5,528.0,303.5,501.5,304.5,437.5,304.5,455.5,301.0,526.0,305.0,453.0,298.5,573.0,303.5,447.0,301.0,433.0,301.5,452.5,298.0,412.5,301.5,594.0,305.5,531.0,302.5,582.0,297.5,502.5,302.0,491.5,303.0,590.5,301.5,494.5,299.0,457.5,297.5,411.0,305.0,437.0,302.5,572.5,304.5,509.0,298.0,408.5,299.5,436.0,303.0,453.0,301.5,487.0,300.5,589.0,302.5,432.5,302.5,414.0,304.5,409.0,301.0,498.0,305.5,517.0,303.5,424.5,305.5,416.0,305.5,459.5,305.0,490.0,305.0,580.5,303.0,436.5,298.0,496.0,303.5,500.0,304.0,502.0,300.5,451.5,300.0,414.0,302.0,499.0,300.0,458.0,302.5,501.5,300.0,513.0,301.0,442.0,299.0,442.0,305.0,415.0,302.0,424.5,301.5,588.5,301.0,426.5,299.0,451.0,298.0,430.0,303.0,432.5,303.5,452.5,303.5,589.0,301.5,509.5,299.5,523.0,304.5,414.5,305.5,489.5,300.0,513.5,305.5,437.0,304.0,488.0,302.0,504.0,304.5,493.5,304.0,461.0,305.0,436.0,305.5,509.5,305.0,437.5,305.5,436.0,305.0,417.5,303.0,425.0,304.0,491.0,299.0,518.0,298.5,420.0,297.5,418.5,300.0,424.5,299.0,571.5,301.5,508.0,304.5,516.0,297.5,433.0,304.0,524.0,300.0,431.0,300.0,453.5,297.5,462.0,299.5,458.0,303.0,462.0,300.0,499.5,302.5,430.0,299.0,528.0,302.0,411.0,298.5,489.5,302.5,493.5,301.0,420.5,304.5,512.5,298.0,577.0,304.0,505.0,305.0,505.5,298.0,441.0,305.5,456.5,305.5,583.5,305.5,454.5,302.0,527.0,301.0,580.5,300.5,411.0,299.5,461.0,298.0,450.5,300.5,565.5,299.0,429.0,305.5,500.5,299.5,424.5,301.0,449.5,304.5,585.0,298.5,424.5,302.5,444.0,297.5,573.0,305.0,584.5,305.5,439.0,301.5,524.5,304.5,462.0,303.0,419.0,303.5,440.0,299.0,452.0,304.0,500.5,302.5,457.0,305.0,446.0,305.0,455.0,300.5,423.5,297.5,433.0,299.5,420.0,301.0,453.0,303.5,442.0,304.0,578.5,305.0,530.0,298.0,436.5,302.5,567.0,298.5,513.5,303.0,462.5,299.0,524.5,305.5,587.0,303.5,508.0,305.5,432.5,304.5,526.5,304.5,411.0,304.0,585.5,297.5,442.5,299.5,495.5,305.5,458.5,299.5,566.0,302.5,426.0,299.5,433.5,298.0,419.5,299.0,522.5,300.0,524.0,303.0,494.5,304.5,409.0,298.0,458.0,302.0,412.5,300.0,431.0,299.5,487.5,300.5,449.0,304.5,588.5,299.5,573.5,302.5,588.5,299.0,488.5,303.5,460.0,304.5,429.0,303.0,489.0,300.5,451.0,301.0,522.5,302.0,591.0,304.5,457.0,303.5,410.5,302.5,493.0,304.5,462.5,304.5,409.0,300.0,445.0,297.5,520.5,303.5,576.5,303.5,575.5,302.5,446.5,299.5,440.0,298.5,426.5,298.5,500.5,304.5,593.5,302.0,503.5,302.0,525.0,300.5,431.5,301.5,589.0,298.5,450.0,302.0,520.0,298.0,439.0,299.0,574.5,299.0,588.0,304.0,414.0,298.0,410.0,303.0,456.0,300.5,513.5,304.0,438.5,299.5,409.5,297.5,415.5,299.0,440.0,302.0,453.0,304.0,425.0,301.5,505.5,301.5,576.0,305.5,409.0,298.5,413.5,304.0,440.5,301.5,490.5,303.5,425.0,299.5,568.0,305.5,491.0,302.5,522.0,297.5,435.5,303.5,419.5,303.0,514.5,305.0,462.0,304.0,587.5,299.0,511.5,298.0,443.5,301.5,508.0,298.5,494.5,298.0,416.5,298.0,521.0,299.5,590.5,304.5,456.0,305.5,412.5,303.5,434.5,300.0,417.0,304.5,524.5,300.0,519.5,304.0,521.0,297.5,584.0,302.5,588.0,305.5,461.0,299.5,420.5,301.0,531.5,298.0,515.5,305.0,442.5,300.0,419.5,305.0,565.5,301.5,435.5,302.5,443.5,300.0,489.0,304.5,511.5,304.5,511.0,305.5,528.0,301.0,491.0,304.0,455.5,299.5,426.0,305.0,569.0,302.5,591.5,304.5,500.5,297.5,409.5,303.5,522.0,301.5,453.0,304.5,445.5,301.5,498.0,298.5,449.0,299.5,457.0,304.0,422.0,300.0,439.5,304.5,446.0,300.5,514.0,298.5,525.5,300.5,443.5,302.5,518.0,304.5,425.5,302.0,518.0,303.5,505.0,301.5,590.5,300.5,508.5,303.0,494.0,301.5,515.5,305.5,490.0,299.0,452.5,300.0,522.0,304.5,420.5,297.5,585.0,301.5,510.0,303.0,416.5,305.0,500.0,304.5,567.5,304.0,416.0,299.5,498.0,302.0,462.5,302.0,449.0,305.0,500.5,305.5,451.5,298.5,463.0,298.5,522.5,301.0,569.5,303.5,582.0,299.5,590.0,303.0,497.5,298.0,529.0,302.5,438.5,302.0,493.0,304.0,429.0,304.5,519.0,301.0,429.5,302.5,590.0,300.0,446.0,298.0,421.0,297.5,572.0,303.0,590.0,299.0,509.5,298.0,454.0,303.0,581.0,301.5,419.0,304.5,507.0,303.0,522.0,302.5,512.5,302.5,438.5,300.5,585.5,305.0,455.0,304.0,570.5,304.5,463.0,297.5,446.5,297.5,412.0,298.5,493.5,297.5,511.5,299.5,580.5,305.5,454.5,302.5,593.0,305.5,570.5,303.5,586.0,305.5,439.0,304.0,428.0,300.0,463.0,301.0,500.0,297.5,531.0,297.5,515.0,305.0,443.5,305.0,487.0,298.5,517.0,305.0,432.0,298.5,449.5,298.5,450.0,304.5,456.0,303.0,423.5,305.5,490.0,301.0,424.5,298.5,411.5,303.0,566.0,305.0,530.5,298.5,454.0,297.5,521.0,299.0,422.5,305.0,496.0,304.5,572.0,302.0,413.5,303.0,505.0,299.0,581.5,305.0,438.5,302.5,437.5,305.0,442.0,304.5,410.0,300.0,526.5,304.0,494.0,299.0,581.5,303.5,449.5,305.5,566.0,298.5,434.0,304.5,454.5,299.0,516.5,300.5,425.0,301.0,526.5,300.5,593.5,302.5,429.0,299.0,570.0,301.5,435.0,302.0,528.5,304.5,501.0,303.5,434.0,302.0];
+  const GLINTS = [];
+  for (let i = 0; i < GLINTS_RAW.length; i += 2) GLINTS.push({ x: GLINTS_RAW[i], y: GLINTS_RAW[i + 1], ph: Math.random() * 6.283, sp: 0.5 + Math.random() * 1.5 });
+  const streak = (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 2; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 16, 0); gr.addColorStop(0, 'rgba(255,248,225,0)'); gr.addColorStop(0.5, 'rgba(255,252,240,1)'); gr.addColorStop(1, 'rgba(255,248,225,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 16, 2); return c; })();
+  // falling-water texture: soft vertical streaks, tiled vertically
+  const streaks = (() => { const c = document.createElement('canvas'); c.width = 887; c.height = 128; const g = c.getContext('2d');
+    for (let i = 0; i < 2200; i++) { const x = Math.random() * 887, y = Math.random() * 128, l = 6 + Math.random() * 22;
+      const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${0.25 + Math.random() * 0.5})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(x, y, 0.8 + Math.random(), l); if (y + l > 128) g.fillRect(x, y - 128, 1, l); }
+    return c; })();
+  const fallsC = document.createElement('canvas'); fallsC.width = 887; fallsC.height = 444; const fc = fallsC.getContext('2d');
+  const FALL_RAW = [496,297,302,497,296,303,498,292,305,499,288,306,500,285,307,501,282,306,502,280,305,503,278,286,504,275,281];
+  const FALL_COLS = []; for (let i = 0; i < FALL_RAW.length; i += 3) FALL_COLS.push([FALL_RAW[i], FALL_RAW[i + 1], FALL_RAW[i + 2]]);
+  const FALL_SPARKS = Array.from({ length: FALL_COLS.length ? 40 : 0 }, () => ({ col: Math.floor(Math.random() * FALL_COLS.length), ph: Math.random(), sp: 0.35 + Math.random() * 0.3 }));
+  const drop = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 16; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 16); gr.addColorStop(0, 'rgba(255,255,250,0)'); gr.addColorStop(0.6, 'rgba(255,255,250,1)'); gr.addColorStop(1, 'rgba(255,255,250,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 2, 16); return c; })();
+  let waterOn = false;
+  function paintWater(time, k) {
+    if (k < 0.01 || !waterReady) { if (waterOn) { wc.clearRect(0, 0, 887, 444); waterOn = false; } return; }
+    waterOn = true;
+    wc.clearRect(0, 0, 887, 444);
+    // glitter: tiny horizontal streaks of sunlight catch and fade as waves pass under them,
+    // densest along the path of light toward the viewer, the way sun glitters on a lake
+    wc.globalCompositeOperation = 'lighter';
+    for (const G of GLINTS) {
+      const wave = Math.sin(G.x * 0.31 + G.y * 1.9 - time * 0.6 + G.ph) * Math.sin(G.x * 0.07 - G.y * 0.8 + time * 0.25);
+      const a = Math.pow(Math.max(0, wave), 4);
+      if (a < 0.04) continue;
+      const w = 2 + 5 * a * (0.6 + 0.4 * G.sp);
+      wc.globalAlpha = Math.min(0.75, a * 0.8);
+      wc.drawImage(streak, G.x - w / 2, G.y - 0.6, w, 1.2);           // a flat glint, wider than tall, lying on the water
+    }
+    // glints tumbling down the waterfall that shows between the columns
+    for (const P of FALL_SPARKS) {
+      const c = FALL_COLS[P.col], len = c[2] - c[1];
+      const y = c[1] + ((time * P.sp + P.ph) % 1) * len;
+      const a = (0.4 + 0.6 * Math.max(0, Math.sin(time * 3 + P.ph * 9))) * Math.sin(Math.PI * (y - c[1]) / len);
+      if (a < 0.05) continue;
+      wc.globalAlpha = Math.min(1, a); wc.drawImage(drop, c[0] - 0.6, y - 2.5, 1.2, 5);
+    }
+    // waterfalls: streaks scroll downward, cut to the falls
+    fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, 887, 444);
+    const off = (time * 40) % 128;
+    for (let y = -128 + off; y < 444; y += 128) fc.drawImage(streaks, 0, y);
+    fc.globalCompositeOperation = 'destination-in'; fc.drawImage(fallsImg, 0, 0);
+    wc.globalAlpha = 0.55; wc.drawImage(fallsC, 0, 0);
+    wc.globalAlpha = 1; wc.globalCompositeOperation = 'source-over';
+    setStyle(waterC, 'opacity', Math.min(1, k).toFixed(3));
+  }
+
+  // ---------- time ----------
+  const startStop = Math.max(0, NAMES.indexOf(location.hash.slice(1)));
+  let t = q.has('t') ? parseFloat(q.get('t')) : STOPS[startStop];
+  let amb = t;  // ambient clock for the turning sky and the machine's pulse; never stops
+  const FREEZE = q.has('freeze');
+  let last = performance.now();
+  let anim = null, stop = startStop;
+  const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  let allLoaded = false, queued = null;   // a move asked for before the other scenes have loaded waits for them
+  function goTo(i) {
+    i = clamp(i, 0, 2) | 0;
+    if (!allLoaded) { queued = i; return; }
+    stop = i;
+    const to = STOPS[i];
+    if (Math.abs(to - t) < 0.01) return;
+    // a single step forward plays the full, slow transition; going back or skipping a stop is brisker
+    const span = Math.abs(to - t) / (DAY / 2);   // in stops
+    const dur = to > t && span <= 1.01 ? 2200 + span * 2500 : 1200 + span * 900;
+    anim = { from: t, to, start: performance.now(), dur: reduce ? 1 : dur };
+    if (location.hash.slice(1) !== NAMES[i]) history.replaceState(null, '', '#' + NAMES[i]);
+  }
+  document.addEventListener('click', e => {
+    const h = e.target.closest('[data-href]');
+    if (h) { try { window.top.location.href = h.dataset.href; } catch (_) { window.open(h.dataset.href, '_top'); } return; }   // the page may sit inside a frame
+    const b = e.target.closest('[data-go]'); if (b) goTo(+b.dataset.go);
+  });
+  addEventListener('hashchange', () => { const i = NAMES.indexOf(location.hash.slice(1)); if (i >= 0) goTo(i); });
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') goTo(stop + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') goTo(stop - 1);
+  });
+
+  let shownEra = -1;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!reduce && !FREEZE) amb += dt * SPEED;
+    if (anim) {
+      const k = clamp((now - anim.start) / anim.dur);
+      t = anim.from + (anim.to - anim.from) * ease(k);
+      if (k >= 1) anim = null;
+    }
+
+    // daylight: 1 = full day, 0 = full night, with long soft dawns and dusks
+    const ph = t / DAY;
+    const d = reduce ? 0 : smooth(-0.6, 0.6, Math.cos(ph * Math.PI * 2));
+    const c = smooth(CITY_A, CITY_B, t);
+    const tk = clamp((t - TEMPLE_A) / (TEMPLE_B - TEMPLE_A));   // progress of the reliquary's arrival
+    const tp = reduce ? smooth(0.3, 0.7, tk) : revealOf(tk);    // how much of the reliquary has appeared
+    const kick = reduce ? 0 : Math.pow(Math.sin(Math.PI * clamp((tk - 0.25) / 0.6)), 2);   // a slow, gentle surge in with the light
+
+    dayL.style.opacity = d; nightL.style.opacity = 1;
+    dayL.style.zIndex = 2; nightL.style.zIndex = 1;
+    // the night city is hidden while the city rises at dawn, so it never ghosts through the fading valley;
+    // it switches on only once full daylight covers it, ready for the dusk into the Reliquary
+    cityWraps[1].style.opacity = c;
+    cityWraps[0].style.opacity = reduce ? c : (t >= CITY_B ? 1 : 0);
+    pavDay.style.opacity = d;
+    templeDay.style.opacity = d;
+    if (reduce) { temple.style.opacity = tp; }
+    else {   // the reliquary appears inside the spreading ring of light
+      setStyle(temple, 'opacity', tp > 0 ? '1' : '0');
+      setStyle(temple, 'clipPath', tp > 0 && tp < 1 ? `circle(${(tp * REVEAL_MAX).toFixed(1)}px at ${BX}px ${BY}px)` : 'none');
+    }
+
+    // idle sway: the camera drifts very slowly, as if hand-held, on top of whatever the pointer is doing
+    const st = now / 1000, still = reduce || FREEZE;
+    const swayYaw = still ? 0 : 0.16 * Math.sin(st * 0.21) + 0.06 * Math.sin(st * 0.097 + 1.3);
+    const swayZ = still ? 0 : 0.18 * Math.sin(st * 0.13 + 0.7) + 0.06 * Math.sin(st * 0.31);
+    [zoomNow, zVel] = spring(zoomNow, zVel, clamp(zTarget + swayZ, -1, 1), dt, 3.2);
+    // dolly zoom: the pavilion moves toward us while the world beyond falls away (and the reverse)
+    // linear in the pointer's height, same rate both ways, so a steady hand gives a steady zoom
+    const fgZ = 1 + 0.022 * zoomNow + 0.04 * kick;                    // pavilion and world move by the same amount, opposite ways
+    const zoom = 1 - 0.022 * zoomNow - 0.04 * kick;                     // background scale
+    [yaw, yawVel] = spring(yaw, yawVel, clamp(yawTarget + swayYaw, -1, 1), dt, 3.2);
+    setStyle(fg, 'transform', `perspective(2200px) rotateY(${(-yaw * 5).toFixed(3)}deg) scale3d(${(1.1 * fgZ).toFixed(4)}, ${(1.1 * fgZ).toFixed(4)}, 1)`);
+    setStyle(land, 'transform', `translate3d(${(-yaw * 16).toFixed(2)}px, 0, 0) scale3d(${zoom.toFixed(4)}, ${zoom.toFixed(4)}, 1)`);
+
+    // the sun breathes: a slow swell with a faster shimmer on top
+    const sunPulse = reduce ? 0.95 : 0.92 + 0.06 * Math.sin(amb * 0.7) + 0.02 * Math.sin(amb * 2.3) * Math.sin(amb * 1.3);
+    // light comes straight down through the top of the pavilion: warm sun by day, cool moonlight by night,
+    // crossfading with the daylight (no sweep across the sky, which jumped at dawn and dusk)
+    const lx = 836, ly = 0;
+    const mix = (p, q) => p.map((v, i) => Math.round(v + (q[i] - v) * d)).join(',');
+    const warm = mix([170, 190, 255], [255, 238, 205]);
+    const strength = 0.3 * (1 - d) + 0.9 * d * (0.85 + 0.25 * sunPulse);
+    setStyle(sunlight, 'background', `radial-gradient(1600px 1100px at ${lx}px ${ly}px, rgba(${warm},${strength.toFixed(3)}), rgba(${warm},${(strength * 0.35).toFixed(3)}) 45%, rgba(${warm},0) 80%)`);
+    const sh = 0.18 + 0.12 * (1 - d);                   // the sides of the pavilion sit a little in shadow
+    setStyle(shade, 'background', `radial-gradient(1400px 1000px at 836px 0px, rgba(40,26,60,0) 45%, rgba(40,26,60,${sh.toFixed(3)}) 100%)`);
+    const twilight = 4 * d * (1 - d);                   // a warm glow on the horizon, only while the light is changing
+    setStyle(horizon, 'background', `radial-gradient(1100px 380px at 836px 560px, rgba(255,150,80,${(0.45 * twilight).toFixed(3)}), rgba(255,120,90,0) 70%)`);
+    const sz = 0.72 * zoom / fgZ;                      // the sky sits inside the pavilion layer, so undo its zoom
+    paintSky((amb * 2 * Math.PI / 600) % (2 * Math.PI), [
+      { img: skyN, scale: sz, alpha: 1 },
+      { img: skyD, scale: 0.86 * zoom / fgZ, alpha: d },
+    ], lx, ly, twilight * 0.5, d * sunPulse);
+
+    paintRays(reduce ? 0 : amb, d * c * (1 - tp), sunPulse);
+    paintBurst(reduce ? 0 : tk, amb);
+    paintTwinkle(reduce ? 0 : amb, (1 - d) * c);
+    paintWater(reduce ? 0 : amb, d * c);
+    if (tp > 0.001) paintGlow(reduce ? 1.3 : amb, 0.65 + 0.3 * (1 - d));
+
+    // copy & timeline
+    let era = t < DAY * 0.75 ? 0 : t < DAY * 1.25 ? 1 : 2;
+    if (now < textAt) era = -1;   // the scene fades up first, then the words arrive
+    // jumping two stops: pass straight through the middle stop without showing its text
+    if (anim && Math.abs(anim.to - anim.from) > DAY * 0.75 && era === 1) era = -1;
+    if (era !== shownEra) {
+      copies.forEach((el, i) => { el.classList.toggle('on', i === era); el.classList.toggle('past', era >= 0 && i < era); el.inert = i !== era; });
+      if (era < 0) { shownEra = era; requestAnimationFrame(frame); return; }
+      backB.hidden = era === 0; nextB.hidden = false;
+      if (era > 0) { backB.dataset.go = era - 1; backB.querySelector('.lbl').textContent = 'Back to ' + TITLES[era - 1]; }
+      if (era < 2) { nextB.dataset.go = era + 1; delete nextB.dataset.href; nextB.querySelector('.lbl').textContent = 'On to ' + TITLES[era + 1]; }
+      else { delete nextB.dataset.go; nextB.dataset.href = HOME; nextB.querySelector('.lbl').textContent = 'Back to Home'; }   // the last stop leads to the main site
+      eras.forEach((el, i) => el.classList.toggle('on', i === era));
+      shownEra = era;
+    }
+    const pct = clamp((t - STOPS[0]) / (STOPS[2] - STOPS[0])) * 100;
+    fill.style.width = pct + '%'; knob.style.left = pct + '%';
+
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- loading ----------
+  // Only what the opening scene needs is fetched before the page shows; everything else follows in the background.
+  // The words wait for their fonts as well, so they never appear in a stand-in typeface.
+  const first = STOPS.reduce((b, v, i) => Math.abs(v - t) < Math.abs(STOPS[b] - t) ? i : b, 0);
+  const imgs = [...document.querySelectorAll('#stage img')];
+  const load = img => { if (!img.getAttribute('src')) img.src = img.dataset.src; return img.decode().catch(() => {}); };
+  const named = (...names) => imgs.filter(i => names.some(n => i.dataset.src.includes(n)));
+  const SCENE = [['barren-night', 'pav-night'], ['city-day', 'pav-day'], ['city-night', 'pav-night', 'temple-night']][first];
+  const extras = [[], [loadDome, loadWater], [loadGlow]][first];
+  const FACES = ['400 1em "Cormorant Garamond"', '500 1em "Cormorant Garamond"', 'italic 400 1em "Cormorant Garamond"',
+                 '400 1em Inter', '500 1em Inter', 'italic 400 1em Inter'];
+  const fonts = document.fonts && document.fonts.load
+    ? Promise.race([Promise.all(FACES.map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 3000))])   // a slow font host never holds the page back
+    : Promise.resolve();
+  let textAt = Infinity;
+  Promise.all([...named(...SCENE).map(load), loadSky(), ...extras.map(f => f()), fonts]).then(() => {
+    document.documentElement.classList.add('ready');
+    last = performance.now(); textAt = last + 700;
+    requestAnimationFrame(frame);
+    // now the rest
+    return Promise.all([...imgs.map(load), loadDome(), loadWater(), loadGlow()]);
+  }).then(() => {
+    allLoaded = true;
+    if (queued !== null) { const i = queued; queued = null; goTo(i); }
+  });
+})();
+</script>
+</body>
+</html>
