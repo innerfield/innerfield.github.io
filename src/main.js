@@ -478,7 +478,7 @@ function updateGlints(t) {
 const LINK_DEFS = [
   { id: 'projects', relief: 0.57, h: 1.75,
     tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85 },
-  { id: 'consulting', relief: 0.17, h: 2.05,
+  { id: 'consulting', relief: 0.3, h: 2.05,
     tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6 },
 ];
 const links = [];
