@@ -34,8 +34,6 @@ camera.position.set(0, 0, 9);
 // Start the image downloads now; the background, dust and symbols are built while they arrive.
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const images = Promise.all(['assets/head.webp', 'assets/head-depth.webp', 'assets/head-crack.webp'].map(loadImage));
-// the two link objects (image, depth) load alongside, but nothing waits on them
-const linkImages = Promise.all(['link-crystal', 'link-crystal-depth', 'link-column', 'link-column-depth'].map((n) => loadImage(`assets/${n}.webp`)));
 
 // ---------- Background: dark teal sky, slow clouds, backlit glow and rays behind the head, heat lightning ----------
 const bgMat = new THREE.ShaderMaterial({
@@ -473,56 +471,21 @@ function updateGlints(t) {
 }
 
 // ---------- Links: Projects (a crystal cluster) and Consulting (a column) ----------
-// Each is the generated image, raised into relief by a depth map baked from its 3D model, and lit like the head.
-// The real <a> elements sit over them (positioned every frame), so they work with a keyboard and screen readers.
+// Each is its 3D model (slimmed with gltf-transform: simplified, 1024px WebP textures, meshopt-compressed), floating
+// and tumbling slowly. The real <a> elements sit over them (positioned every frame), so they work with a keyboard and
+// screen readers.
 const LINK_DEFS = [
-  { id: 'projects', relief: 0.57, h: 1.75,
-    tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85 },
-  { id: 'consulting', relief: 0.3, h: 2.05,
-    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6 },
+  { id: 'projects', model: 'assets/link-crystal.glb', h: 1.75, tint: new THREE.Color(1.0, 0.25, 0.85),
+    sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sparkleMinY: 0.3, glow: [0.45, 1.0] },
+  { id: 'consulting', model: 'assets/link-column.glb', h: 2.05, tint: new THREE.Color(1.0, 0.78, 0.45),
+    sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sparkleMinY: 0, glow: [0.04, 0.25] },
 ];
 const links = [];
-const linkMat = (colorTex, depthTex, def) => new THREE.ShaderMaterial({
-  transparent: true,
-  uniforms: {
-    uColor: { value: colorTex }, uDepth: { value: depthTex }, uRelief: { value: def.relief * def.h },
-    uTexel: { value: new THREE.Vector2(1 / depthTex.image.width, 1 / depthTex.image.height) },
-    uSize: { value: new THREE.Vector2() }, uRot: { value: new THREE.Matrix3() },
-    uHover: { value: 0 }, uShow: { value: 0 }, uSat: { value: def.sat }, uTint: { value: def.tint }, uFlash: { value: 0 },
-  },
-  vertexShader: /* glsl */ `
-    uniform sampler2D uDepth;
-    uniform float uRelief;
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      vec3 p = position + vec3(0.0, 0.0, texture2D(uDepth, uv).r * uRelief);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D uColor, uDepth;
-    uniform vec2 uTexel, uSize;
-    uniform float uRelief, uHover, uShow, uSat, uFlash;
-    uniform vec3 uTint;
-    uniform mat3 uRot;
-    varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(uColor, vUv);
-      if (c.a < 0.5) discard;
-      float dx = texture2D(uDepth, vUv + vec2(uTexel.x, 0.0)).r - texture2D(uDepth, vUv - vec2(uTexel.x, 0.0)).r;
-      float dy = texture2D(uDepth, vUv + vec2(0.0, uTexel.y)).r - texture2D(uDepth, vUv - vec2(0.0, uTexel.y)).r;
-      vec3 n = normalize(uRot * normalize(vec3(-dx * uRelief / (uSize.x * uTexel.x * 2.0), -dy * uRelief / (uSize.y * uTexel.y * 2.0), 1.0)));
-      float lambert = clamp(dot(n, normalize(vec3(-0.35, 0.45, 0.85))), 0.0, 1.0);
-      float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
-      vec3 col = c.rgb * (0.5 + 0.5 * lambert);
-      // at rest a little muted, so the head stays the focus; on hover the colour comes up and the edges catch its light
-      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = mix(vec3(l), col, mix(uSat, 1.0, uHover)) * (0.62 + 0.45 * uHover);
-      col += uTint * rim * (0.08 + 0.3 * uHover) + vec3(0.6, 0.85, 0.88) * (rim * 0.55 + 0.03) * uFlash;
-      gl_FragColor = vec4(col, uShow);
-      #include <colorspace_fragment>
-    }`,
-});
+// lights for the models only (the head and sky have their own shading): the same key light as the head, plus fill
+scene.add(new THREE.HemisphereLight(0x9fd8d2, 0x0a0f10, 0.9));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(-0.35, 0.45, 0.85);
+scene.add(keyLight);
 // sparkles: four-pointed stars that flare and fade at random points on the object, more of them on hover
 const sparkleMat = (col) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -562,42 +525,44 @@ const haloTex = (() => {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(cv);
 })();
-function decodeDepth(img) {
-  const { width: w, height: h } = img, px = pixels(img), data = new Uint16Array(w * h), cpu = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4, v = (px[i] + px[i + 1] / 255) / 255;
-    cpu[y * w + x] = v;
-    data[(h - 1 - y) * w + x] = THREE.DataUtils.toHalfFloat(v);
-  }
-  const t = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
-  t.magFilter = t.minFilter = THREE.LinearFilter;
-  t.needsUpdate = true;
-  return { t, cpu, w, h };
-}
 const linkEls = Object.fromEntries([...document.querySelectorAll('.links a')].map((a) => [a.dataset.link, a]));
 async function buildLinks() {
-  const imgs = await linkImages; // in LINK_DEFS order: image, depth, image, depth
+  await images; // the head first
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // a link may name its model's location (used where assets are hosted elsewhere, as in the preview)
+  const gltfs = await Promise.all(LINK_DEFS.map((d) => loader.loadAsync(linkEls[d.id]?.dataset.model || d.model)));
   for (const [k, def] of LINK_DEFS.entries()) {
-    const img = imgs[k * 2], dimg = imgs[k * 2 + 1];
-    const tex = new THREE.Texture(img);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate = true;
-    const dep = decodeDepth(dimg);
-    const w = def.h * img.width / img.height;
-    const group = new THREE.Group();
-    const mat = linkMat(tex, dep.t, def);
-    mat.uniforms.uSize.value.set(w, def.h);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, def.h, 128, Math.round(128 * def.h / w)), mat);
+    const model = gltfs[k].scene;
+    // centre it and scale it to its height
+    const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+    const sc = def.h / size.y;
+    model.position.copy(ctr).multiplyScalar(-sc);
+    model.scale.setScalar(sc);
+    const mats = [];
+    let mesh;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      mesh = mesh || o;
+      const m = o.material;
+      o.material = new THREE.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap, roughness: 0.55, metalness: 0,
+        emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0, transparent: true, opacity: 0 }); // self-lit by its own texture (the crystal glows)
+      mats.push(o.material);
+    });
+    const group = new THREE.Group(), spin = new THREE.Group();
+    spin.add(model);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: def.tint, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-    halo.scale.set(def.h * 1.4, def.h * 1.4, 1); halo.position.z = -0.3;
-    group.add(halo, mesh);
-    // sparkle spots: bright, coloured pixels of the image, placed on the relief surface
-    const px = pixels(img), spots = [];
-    for (let tries = 0; spots.length < def.sparkles && tries < 20000; tries++) {
-      const x = (Math.random() * img.width) | 0, y = (Math.random() * img.height) | 0, i = (y * img.width + x) * 4;
-      const [r, g, b, a] = [px[i], px[i + 1], px[i + 2], px[i + 3]];
-      if (a < 250 || r + g + b < 420) continue;
-      const d = dep.cpu[Math.min(dep.h - 1, (y * dep.h / img.height) | 0) * dep.w + Math.min(dep.w - 1, (x * dep.w / img.width) | 0)];
-      spots.push((x / img.width - 0.5) * w, (0.5 - y / img.height) * def.h, d * def.relief * def.h + 0.03);
+    halo.scale.set(def.h * 1.4, def.h * 1.4, 1); halo.position.z = -0.6;
+    group.add(halo, spin);
+    // sparkle spots: random points on the model's surface (above the crystal's rock base)
+    const pos = mesh.geometry.attributes.position, spots = [], v = new THREE.Vector3();
+    mesh.updateWorldMatrix(true, false);
+    const toSpin = new THREE.Matrix4().compose(model.position, model.quaternion, model.scale).multiply(mesh.matrix);
+    for (let tries = 0; spots.length < def.sparkles * 3 && tries < 5000; tries++) {
+      v.fromBufferAttribute(pos, (Math.random() * pos.count) | 0).applyMatrix4(toSpin);
+      if (v.y / def.h + 0.5 < def.sparkleMinY) continue;
+      spots.push(v.x * 1.02, v.y * 1.02, v.z * 1.02);
     }
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
@@ -605,10 +570,10 @@ async function buildLinks() {
     const sm = sparkleMat(def.sparkleCol);
     const sparkles = new THREE.Points(sg, sm);
     sparkles.frustumCulled = false;
-    group.add(sparkles);
+    spin.add(sparkles);
     scene.add(group);
     const el = linkEls[def.id];
-    const L = { def, group, mesh, mat, halo, sm, el, w, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
+    const L = { def, group, spin, mats, halo, sm, el, w: size.x * sc, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
     if (el) {
       const on = () => { L.hoverTarget = 1; }, off = () => { L.hoverTarget = 0; };
       el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off);
@@ -621,7 +586,7 @@ async function buildLinks() {
   links.ready = true;
   document.documentElement.classList.add('placed');
 }
-const linksBuilt = buildLinks().catch((e) => console.warn('links', e));
+buildLinks().catch((e) => console.warn('links', e));
 
 // Beside the head on wide and squarish screens, below it on tall ones. The camera steps back on narrower screens to
 // make room (see viewHeight), and index.html sizes the placeholder head to match.
@@ -659,14 +624,16 @@ function updateLinks(t, dt, it, flash) {
     L.group.position.y += Math.sin(t * 0.37 + ph) * 0.06;
     L.group.position.z += L.hover * 0.25;
     // they turn against the head, so whichever one the head turns to look at turns to face it
-    L.group.rotation.set(
-      current.y * 0.12 + Math.sin(t * 0.29 + ph) * 0.16,
-      -current.x * 0.45 + Math.sin(t * 0.21 + ph * 3) * 0.22,
-      Math.sin(t * 0.17 + ph * 5) * 0.14);
+    L.spin.rotation.set(
+      current.y * 0.15 + Math.sin(t * 0.29 + ph) * 0.3,
+      -current.x * 0.6 + Math.sin(t * 0.21 + ph * 3) * 0.5,
+      Math.sin(t * 0.17 + ph * 5) * 0.2);
     L.group.updateMatrixWorld();
-    const u = L.mat.uniforms;
-    u.uHover.value = L.hover; u.uShow.value = show; u.uFlash.value = flash;
-    u.uRot.value.setFromMatrix4(L.mesh.matrixWorld);
+    for (const m of L.mats) {
+      m.opacity = show; m.transparent = show < 1; m.depthWrite = show >= 1;
+      m.color.setScalar(0.7 + 0.4 * L.hover);
+      m.emissiveIntensity = L.def.glow[0] + (L.def.glow[1] - L.def.glow[0]) * L.hover + flash * 0.3;
+    }
     L.halo.material.opacity = 0.22 * L.hover * show;
     L.sm.uniforms.uTime.value = t; L.sm.uniforms.uHover.value = L.hover; L.sm.uniforms.uShow.value = show;
     L.sm.uniforms.uScale.value = renderer.getPixelRatio() * H * 0.5 * L.scale;
