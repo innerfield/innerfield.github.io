@@ -57,7 +57,8 @@
     .links a:focus-visible { outline: 1px solid rgba(244,236,223,.45); outline-offset: 8px; border-radius: 6px; }
     .placed .links { inset: 0; display: block; pointer-events: none; }
     .placed .links a { position: absolute; left: 0; top: 0; pointer-events: auto; }
-    .placed .links span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: .9em; }
+    /* once placed, the objects are the links: the names stay for screen readers only */
+    .placed .links span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
   <script type="module" src="main.js"></script>

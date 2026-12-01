@@ -632,14 +632,14 @@ function layoutLinks() {
   const side = camera.aspect >= LINK_SIDE_MIN_ASPECT;
   const free = hw - HEAD_W / 2 - 0.35; // room beside the head and its bars
   // one scale for both, so the crystal and column keep their relative size
-  const s = side ? Math.min(1, (free - 0.15) / 1.5) : Math.min(1, (hh - HEAD_H / 2 - 0.4 - 0.75) / 2.05);
+  const s = 0.72 * (side ? Math.min(1, (free - 0.15) / 1.5) : Math.min(1, (hh - HEAD_H / 2 - 0.4 - 0.35) / 2.05));
   for (const [k, L] of links.entries()) {
     const dir = k === 0 ? -1 : 1;
     L.scale = s;
     L.group.scale.setScalar(s);
     L.home = side
-      ? new THREE.Vector3(dir * (HEAD_W / 2 + 0.35 + free / 2), -1.2 * s + L.def.h * s / 2, 0.2) // bottoms (and labels) line up
-      : new THREE.Vector3(dir * Math.min(hw * 0.48, 1.6), -hh + 0.75 + L.def.h * s / 2, 0.2);
+      ? new THREE.Vector3(dir * (HEAD_W / 2 + 0.35 + free / 2), -hh + 0.75 + 0.75, 0.2) // low in the free space either side
+      : new THREE.Vector3(dir * Math.min(hw * 0.48, 1.6), -hh + 0.45 + 1.0 * s, 0.2);
   }
 }
 const v3 = new THREE.Vector3();
@@ -652,10 +652,17 @@ function updateLinks(t, dt, it, flash) {
     L.hover += (L.hoverTarget - L.hover) * k;
     L.show = Math.min(1, L.show + dt / 1.2 * (it > 1.2 ? 1 : 0));
     const show = L.show * L.show * (3 - 2 * L.show);
+    // floating: a slow drift and tumble on a few unrelated rhythms
+    const ph = L.phase;
     L.group.position.copy(L.home);
-    L.group.position.y += Math.sin(t * 0.5 + L.phase) * 0.03;
+    L.group.position.x += Math.sin(t * 0.13 + ph * 2) * 0.06;
+    L.group.position.y += Math.sin(t * 0.37 + ph) * 0.06;
     L.group.position.z += L.hover * 0.25;
-    L.group.rotation.set(-current.y * 0.1, current.x * 0.35, 0);
+    // they turn against the head, so whichever one the head turns to look at turns to face it
+    L.group.rotation.set(
+      current.y * 0.12 + Math.sin(t * 0.29 + ph) * 0.16,
+      -current.x * 0.45 + Math.sin(t * 0.21 + ph * 3) * 0.22,
+      Math.sin(t * 0.17 + ph * 5) * 0.14);
     L.group.updateMatrixWorld();
     const u = L.mat.uniforms;
     u.uHover.value = L.hover; u.uShow.value = show; u.uFlash.value = flash;
