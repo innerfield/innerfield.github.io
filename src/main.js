@@ -34,6 +34,8 @@ camera.position.set(0, 0, 9);
 // Start the image downloads now; the background, dust and symbols are built while they arrive.
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const images = Promise.all(['assets/head.webp', 'assets/head-depth.webp', 'assets/head-crack.webp'].map(loadImage));
+// the two link objects (image, depth) load alongside, but nothing waits on them
+const linkImages = Promise.all(['link-crystal', 'link-crystal-depth', 'link-column', 'link-column-depth'].map((n) => loadImage(`assets/${n}.webp`)));
 
 // ---------- Background: dark teal sky, slow clouds, backlit glow and rays behind the head, heat lightning ----------
 const bgMat = new THREE.ShaderMaterial({
@@ -470,6 +472,212 @@ function updateGlints(t) {
   glintMat.uniforms.uTime.value = t;
 }
 
+// ---------- Links: Projects (a crystal cluster) and Consulting (a column) ----------
+// Each is the generated image, raised into relief by a depth map baked from its 3D model, and lit like the head.
+// The real <a> elements sit over them (positioned every frame), so they work with a keyboard and screen readers.
+const LINK_DEFS = [
+  { id: 'projects', relief: 0.57, h: 1.75,
+    tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85 },
+  { id: 'consulting', relief: 0.17, h: 2.05,
+    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6 },
+];
+const links = [];
+const linkMat = (colorTex, depthTex, def) => new THREE.ShaderMaterial({
+  transparent: true,
+  uniforms: {
+    uColor: { value: colorTex }, uDepth: { value: depthTex }, uRelief: { value: def.relief * def.h },
+    uTexel: { value: new THREE.Vector2(1 / depthTex.image.width, 1 / depthTex.image.height) },
+    uSize: { value: new THREE.Vector2() }, uRot: { value: new THREE.Matrix3() },
+    uHover: { value: 0 }, uShow: { value: 0 }, uSat: { value: def.sat }, uTint: { value: def.tint }, uFlash: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    uniform sampler2D uDepth;
+    uniform float uRelief;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec3 p = position + vec3(0.0, 0.0, texture2D(uDepth, uv).r * uRelief);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D uColor, uDepth;
+    uniform vec2 uTexel, uSize;
+    uniform float uRelief, uHover, uShow, uSat, uFlash;
+    uniform vec3 uTint;
+    uniform mat3 uRot;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(uColor, vUv);
+      if (c.a < 0.5) discard;
+      float dx = texture2D(uDepth, vUv + vec2(uTexel.x, 0.0)).r - texture2D(uDepth, vUv - vec2(uTexel.x, 0.0)).r;
+      float dy = texture2D(uDepth, vUv + vec2(0.0, uTexel.y)).r - texture2D(uDepth, vUv - vec2(0.0, uTexel.y)).r;
+      vec3 n = normalize(uRot * normalize(vec3(-dx * uRelief / (uSize.x * uTexel.x * 2.0), -dy * uRelief / (uSize.y * uTexel.y * 2.0), 1.0)));
+      float lambert = clamp(dot(n, normalize(vec3(-0.35, 0.45, 0.85))), 0.0, 1.0);
+      float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
+      vec3 col = c.rgb * (0.5 + 0.5 * lambert);
+      // at rest a little muted, so the head stays the focus; on hover the colour comes up and the edges catch its light
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, mix(uSat, 1.0, uHover)) * (0.62 + 0.45 * uHover);
+      col += uTint * rim * (0.08 + 0.3 * uHover) + vec3(0.6, 0.85, 0.88) * (rim * 0.55 + 0.03) * uFlash;
+      gl_FragColor = vec4(col, uShow);
+      #include <colorspace_fragment>
+    }`,
+});
+// sparkles: four-pointed stars that flare and fade at random points on the object, more of them on hover
+const sparkleMat = (col) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uHover: { value: 0 }, uShow: { value: 0 }, uCol: { value: col } },
+  vertexShader: /* glsl */ `
+    attribute float aSeed;
+    uniform float uScale, uTime, uHover;
+    varying float vAmt, vSeed;
+    void main() {
+      vSeed = aSeed;
+      // each one flares briefly on its own beat; hovering makes them come more often
+      float ph = fract(uTime * (0.08 + 0.1 * aSeed) * (1.0 + 2.0 * uHover) + aSeed * 7.31);
+      vAmt = smoothstep(0.0, 0.08, ph) * smoothstep(0.3, 0.08, ph);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = uScale * (0.5 + 0.7 * aSeed) * vAmt / -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float uTime, uShow;
+    uniform vec3 uCol;
+    varying float vAmt, vSeed;
+    void main() {
+      vec2 q = gl_PointCoord - 0.5;
+      float rot = vSeed * 6.28 + uTime * 0.4;
+      vec2 r = mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * q;
+      float core = exp(-dot(q, q) * 160.0);
+      float star = exp(-abs(r.x) * 90.0) * exp(-abs(r.y) * 7.0) + exp(-abs(r.y) * 90.0) * exp(-abs(r.x) * 7.0);
+      float a = (core * 1.4 + star * 0.9) * vAmt * uShow;
+      gl_FragColor = vec4(mix(uCol, vec3(1.0), core) * a, a);
+    }`,
+});
+// a soft glow behind each one, in its own colour, that comes up on hover
+const haloTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.4)'); gr.addColorStop(0.6, 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+})();
+function decodeDepth(img) {
+  const { width: w, height: h } = img, px = pixels(img), data = new Uint16Array(w * h), cpu = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, v = (px[i] + px[i + 1] / 255) / 255;
+    cpu[y * w + x] = v;
+    data[(h - 1 - y) * w + x] = THREE.DataUtils.toHalfFloat(v);
+  }
+  const t = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return { t, cpu, w, h };
+}
+const linkEls = Object.fromEntries([...document.querySelectorAll('.links a')].map((a) => [a.dataset.link, a]));
+async function buildLinks() {
+  const imgs = await linkImages; // in LINK_DEFS order: image, depth, image, depth
+  for (const [k, def] of LINK_DEFS.entries()) {
+    const img = imgs[k * 2], dimg = imgs[k * 2 + 1];
+    const tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate = true;
+    const dep = decodeDepth(dimg);
+    const w = def.h * img.width / img.height;
+    const group = new THREE.Group();
+    const mat = linkMat(tex, dep.t, def);
+    mat.uniforms.uSize.value.set(w, def.h);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, def.h, 128, Math.round(128 * def.h / w)), mat);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: def.tint, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.set(def.h * 1.4, def.h * 1.4, 1); halo.position.z = -0.3;
+    group.add(halo, mesh);
+    // sparkle spots: bright, coloured pixels of the image, placed on the relief surface
+    const px = pixels(img), spots = [];
+    for (let tries = 0; spots.length < def.sparkles && tries < 20000; tries++) {
+      const x = (Math.random() * img.width) | 0, y = (Math.random() * img.height) | 0, i = (y * img.width + x) * 4;
+      const [r, g, b, a] = [px[i], px[i + 1], px[i + 2], px[i + 3]];
+      if (a < 250 || r + g + b < 420) continue;
+      const d = dep.cpu[Math.min(dep.h - 1, (y * dep.h / img.height) | 0) * dep.w + Math.min(dep.w - 1, (x * dep.w / img.width) | 0)];
+      spots.push((x / img.width - 0.5) * w, (0.5 - y / img.height) * def.h, d * def.relief * def.h + 0.03);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+    sg.setAttribute('aSeed', new THREE.Float32BufferAttribute(Array.from({ length: spots.length / 3 }, Math.random), 1));
+    const sm = sparkleMat(def.sparkleCol);
+    const sparkles = new THREE.Points(sg, sm);
+    sparkles.frustumCulled = false;
+    group.add(sparkles);
+    scene.add(group);
+    const el = linkEls[def.id];
+    const L = { def, group, mesh, mat, halo, sm, el, w, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
+    if (el) {
+      const on = () => { L.hoverTarget = 1; }, off = () => { L.hoverTarget = 0; };
+      el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off);
+      el.addEventListener('focus', on); el.addEventListener('blur', off);
+    }
+    links.push(L);
+  }
+  layoutLinks();
+  await renderer.compileAsync(scene, camera).catch(() => {});
+  links.ready = true;
+  document.documentElement.classList.add('placed');
+}
+const linksBuilt = buildLinks().catch((e) => console.warn('links', e));
+
+// Beside the head on wide and squarish screens, below it on tall ones. The camera steps back on narrower screens to
+// make room (see viewHeight), and index.html sizes the placeholder head to match.
+const LINK_SIDE_MIN_ASPECT = 0.85;
+const viewHeight = (aspect) => (aspect >= 1.25 ? 6.6 : aspect >= LINK_SIDE_MIN_ASPECT ? 8.2 : Math.max(9.4, 4.4 / aspect));
+function layoutLinks() {
+  const tanHalf = Math.tan(degToRad(camera.fov) / 2), hh = camera.position.z * tanHalf, hw = hh * camera.aspect;
+  const side = camera.aspect >= LINK_SIDE_MIN_ASPECT;
+  const free = hw - HEAD_W / 2 - 0.35; // room beside the head and its bars
+  // one scale for both, so the crystal and column keep their relative size
+  const s = side ? Math.min(1, (free - 0.15) / 1.5) : Math.min(1, (hh - HEAD_H / 2 - 0.4 - 0.75) / 2.05);
+  for (const [k, L] of links.entries()) {
+    const dir = k === 0 ? -1 : 1;
+    L.scale = s;
+    L.group.scale.setScalar(s);
+    L.home = side
+      ? new THREE.Vector3(dir * (HEAD_W / 2 + 0.35 + free / 2), -1.2 * s + L.def.h * s / 2, 0.2) // bottoms (and labels) line up
+      : new THREE.Vector3(dir * Math.min(hw * 0.48, 1.6), -hh + 0.75 + L.def.h * s / 2, 0.2);
+  }
+}
+const v3 = new THREE.Vector3();
+function updateLinks(t, dt, it, flash) {
+  if (!links.ready) return;
+  dt /= motion; // hover and fade-in run at full speed even with reduced motion
+  const k = 1 - Math.exp(-dt * 8);
+  const W = window.innerWidth, H = window.innerHeight;
+  for (const L of links) {
+    L.hover += (L.hoverTarget - L.hover) * k;
+    L.show = Math.min(1, L.show + dt / 1.2 * (it > 1.2 ? 1 : 0));
+    const show = L.show * L.show * (3 - 2 * L.show);
+    L.group.position.copy(L.home);
+    L.group.position.y += Math.sin(t * 0.5 + L.phase) * 0.03;
+    L.group.position.z += L.hover * 0.25;
+    L.group.rotation.set(-current.y * 0.1, current.x * 0.35, 0);
+    L.group.updateMatrixWorld();
+    const u = L.mat.uniforms;
+    u.uHover.value = L.hover; u.uShow.value = show; u.uFlash.value = flash;
+    u.uRot.value.setFromMatrix4(L.mesh.matrixWorld);
+    L.halo.material.opacity = 0.22 * L.hover * show;
+    L.sm.uniforms.uTime.value = t; L.sm.uniforms.uHover.value = L.hover; L.sm.uniforms.uShow.value = show;
+    L.sm.uniforms.uScale.value = renderer.getPixelRatio() * H * 0.5 * L.scale;
+    // keep the real link over the object: its box on screen, plus room underneath for the label
+    if (L.el) {
+      const hw2 = L.w * L.scale / 2, hh2 = L.def.h * L.scale / 2;
+      v3.set(L.home.x - hw2, L.home.y + hh2, L.home.z).project(camera);
+      const x0 = (v3.x + 1) / 2 * W, y0 = (1 - v3.y) / 2 * H;
+      v3.set(L.home.x + hw2, L.home.y - hh2, L.home.z).project(camera);
+      const x1 = (v3.x + 1) / 2 * W, y1 = (1 - v3.y) / 2 * H;
+      const st = L.el.style;
+      st.transform = `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px)`;
+      st.width = `${(x1 - x0).toFixed(1)}px`; st.height = `${(y1 - y0).toFixed(1)}px`;
+    }
+  }
+  if (it > 1.8) document.documentElement.classList.add('links-in');
+}
+
 // ---------- Post-processing glow ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -496,11 +704,14 @@ function resize() {
   camera.aspect = w / h;
   // keep the head and its bars inside the frame on narrow screens
   const tanHalf = Math.tan(degToRad(camera.fov) / 2);
-  camera.position.z = Math.max(6.6 / 2 / tanHalf, (camera.aspect < 0.8 ? 4.4 : 5.4) / 2 / tanHalf / camera.aspect);
+  // wide screens: the head fills 64% of the height with the links beside it; narrower ones step back to leave room
+  // for the links underneath (index.html sizes the placeholder head to match)
+  camera.position.z = viewHeight(camera.aspect) / 2 / tanHalf;
   camera.updateProjectionMatrix();
   bgMat.uniforms.uAspect.value = camera.aspect;
   bgMat.uniforms.uHeadR.value = HEAD_H / 2 / (camera.position.z * tanHalf) / 2; // head radius in screen units
   glintMat.uniforms.uScale.value = renderer.getPixelRatio() * h * 0.05;
+  layoutLinks();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -561,6 +772,7 @@ function frame() {
   updateCubes(t, dt, it, inflate);
   updateGlints(t);
   updateSymbols(dt, fade);
+  updateLinks(t, dt, it, flash);
   composer.render();
   requestAnimationFrame(frame);
 }

@@ -11,6 +11,10 @@
   <meta property="og:url" content="https://innerfield.com/">
   <meta property="og:image" content="https://innerfield.com/assets/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap" media="print" onload="this.media='all'">
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="preload" href="assets/sky.webp" as="image" media="(min-aspect-ratio: 4/5)">
   <link rel="preload" href="assets/sky-tall.webp" as="image" media="(max-aspect-ratio: 4/5)">
@@ -33,11 +37,27 @@
     @keyframes breathe { from { opacity: 0.35; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: 0.6; } }
     .no-webgl .pulse { animation: none; opacity: 0.6; }
+    @media (max-aspect-ratio: 5/4) { .fallback { --h: 51.22vh; } }
+    @media (max-aspect-ratio: 17/20) { .fallback { --h: min(44.68vh, 95.45vw); } }
     @media (max-aspect-ratio: 4/5) {
-      .fallback { --h: min(63.64vh, 95.45vw); background-image: url(assets/sky-tall.webp); background-size: cover; }
+      .fallback { background-image: url(assets/sky-tall.webp); background-size: cover; }
     }
     .ready .fallback { opacity: 0; pointer-events: none; }
     .no-webgl .fallback { opacity: 1; }
+    /* Links: a plain row of text until the scene places each one over its object */
+    .links { position: fixed; left: 0; right: 0; bottom: 7vh; display: flex; justify-content: center; gap: 3.5rem; z-index: 2;
+      transition: opacity 1.2s ease; }
+    .js .links { opacity: 0; }
+    .links-in .links, .no-webgl .links { opacity: 1; }
+    .links a { color: #f4ecdf; text-decoration: none; -webkit-tap-highlight-color: transparent;
+      font: 500 clamp(15px, 1.2vw, 19px)/1 "Cormorant Garamond", "Cormorant", Georgia, serif; letter-spacing: .24em; text-transform: uppercase; }
+    .links span { display: block; white-space: nowrap; opacity: .72; text-shadow: 0 0 12px rgba(0,0,0,.8);
+      transition: opacity .35s ease, letter-spacing .5s ease; }
+    .links a:hover span, .links a:focus-visible span { opacity: 1; letter-spacing: .3em; }
+    .links a:focus-visible { outline: 1px solid rgba(244,236,223,.45); outline-offset: 8px; border-radius: 6px; }
+    .placed .links { inset: 0; display: block; pointer-events: none; }
+    .placed .links a { position: absolute; left: 0; top: 0; pointer-events: auto; }
+    .placed .links span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: .9em; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
   <script type="module" src="main.js"></script>
@@ -46,5 +66,9 @@
   <div class="fallback"><div class="pulse"></div><img src="assets/head-fallback.webp" fetchpriority="high" alt="Innerfield: a sculpted head with four faces"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
   <h1 class="sr-only">Innerfield</h1>
+  <nav class="links" aria-label="Innerfield">
+    <a href="/projects/" data-link="projects"><span>Projects</span></a>
+    <a href="/consulting/" data-link="consulting"><span>Consulting</span></a>
+  </nav>
 </body>
 </html>
