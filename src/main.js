@@ -479,7 +479,7 @@ const LINK_DEFS = [
   { id: 'projects', relief: 0.57, h: 1.75,
     tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85, frags: 110, wireGain: 1 },
   { id: 'consulting', relief: 0.17, h: 2.05,
-    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, frags: 80, wireGain: 0.22 }, // the column's wireframe is much denser
+    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, frags: 80, wireGain: 0.5 }, // the column's wireframe is denser
 ];
 const links = [];
 const LINK_CELLS = 34; // block grid for the edge dissolve, cells across the height
@@ -491,7 +491,7 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
     uSize: { value: new THREE.Vector2() }, uRot: { value: new THREE.Matrix3() },
     uHover: { value: 0 }, uShow: { value: 0 }, uSat: { value: def.sat }, uTint: { value: def.tint }, uFlash: { value: 0 },
     uEdge: { value: edgeTex }, uCells: { value: new THREE.Vector2(Math.round(LINK_CELLS * aspect), LINK_CELLS) }, uTime: { value: 0 },
-    uScan: { value: 1.2 }, // dematerialising: solid below this height (0..1), gone above it
+    uScan: { value: 1.2 }, uDir: { value: 1 }, // dematerialising: solid below this height (0..1), gone above it; uDir -1 flips it
   },
   vertexShader: /* glsl */ `
     uniform sampler2D uDepth;
@@ -505,7 +505,7 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
   fragmentShader: /* glsl */ `
     uniform sampler2D uColor, uDepth, uEdge;
     uniform vec2 uTexel, uSize, uCells;
-    uniform float uRelief, uHover, uShow, uSat, uFlash, uTime, uScan;
+    uniform float uRelief, uHover, uShow, uSat, uFlash, uTime, uScan, uDir;
     uniform vec3 uTint;
     uniform mat3 uRot;
     varying vec2 vUv;
@@ -520,7 +520,8 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
       if (mix(h21(cell + 17.0), hv, 0.65) < edge * 0.8) discard;
       c.rgb *= 1.0 - 0.3 * edge;
       // the dematerialise line: a ragged row of blocks, lit in the object's colour just below it
-      float above = (cell.y + 0.5) / uCells.y + (h21(cell + 31.0) - 0.5) * 0.07 - uScan;
+      float yy = (cell.y + 0.5) / uCells.y;
+      float above = (uDir > 0.0 ? yy : 1.0 - yy) + (h21(cell + 31.0) - 0.5) * 0.07 - uScan;
       if (above > 0.0) discard;
       float seam = smoothstep(-0.07, 0.0, above) * step(uScan, 1.05);
       float dx = texture2D(uDepth, vUv + vec2(uTexel.x, 0.0)).r - texture2D(uDepth, vUv - vec2(uTexel.x, 0.0)).r;
@@ -573,17 +574,17 @@ const sparkleMat = (col) => new THREE.ShaderMaterial({
 // the dematerialise line (in the model's own height, before it spins)
 const wireMat = (tint) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uCol: { value: tint.clone().lerp(new THREE.Color(1, 1, 1), 0.35) }, uWire: { value: 0 }, uScan: { value: 1.2 }, uTime: { value: 0 } },
+  uniforms: { uCol: { value: tint.clone().lerp(new THREE.Color(1, 1, 1), 0.35) }, uWire: { value: 0 }, uScan: { value: 1.2 }, uDir: { value: 1 }, uTime: { value: 0 } },
   vertexShader: /* glsl */ `
     attribute float aY; // 0 at the bottom of the model, 1 at the top
     varying float vY;
     void main() { vY = aY; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform vec3 uCol;
-    uniform float uWire, uScan, uTime;
+    uniform float uWire, uScan, uDir, uTime;
     varying float vY;
     void main() {
-      float d = vY - uScan;
+      float d = (uDir > 0.0 ? vY : 1.0 - vY) - uScan;
       float a = smoothstep(-0.03, 0.02, d) * (0.55 + 1.6 * exp(-d * d / 0.002)); // brightest right at the line
       a *= 0.85 + 0.15 * sin(vY * 140.0 - uTime * 3.0); // faint travelling scanlines
       gl_FragColor = vec4(uCol * a * uWire, 1.0);
@@ -718,13 +719,25 @@ async function buildLinks() {
     const wm = wireMat(def.tint);
     const wire = new THREE.LineSegments(wg, wm);
     wire.frustumCulled = false;
+    // the model's own surface, drawn into depth only, hides the lines behind it so the wireframe reads cleanly
+    const vq = new Int16Array(Uint8Array.from(atob(wd.v), (ch) => ch.charCodeAt(0)).buffer);
+    const vp = new Float32Array(vq.length);
+    for (let i = 0; i < vq.length; i += 3) { vp[i] = vq[i] / 32767 * sx; vp[i + 1] = vq[i + 1] / 32767 * oh; vp[i + 2] = vq[i + 2] / 32767 * oh; }
+    const og = new THREE.BufferGeometry();
+    og.setAttribute('position', new THREE.BufferAttribute(vp, 3));
+    og.setIndex(new THREE.BufferAttribute(new Uint16Array(Uint8Array.from(atob(wd.i), (ch) => ch.charCodeAt(0)).buffer), 1));
+    const occluder = new THREE.Mesh(og, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+    // drawn after the relief (so it never cuts into it) and before the lines
+    mesh.renderOrder = 1; occluder.renderOrder = 2; wire.renderOrder = 3; frags.renderOrder = 4; sparkles.renderOrder = 4;
+    occluder.frustumCulled = false;
     const wireSpin = new THREE.Group();
     wireSpin.position.z = zc;
-    wireSpin.add(wire);
+    wireSpin.add(occluder, wire);
     group.add(wireSpin);
     scene.add(group);
     const el = linkEls[def.id];
-    const L = { def, group, mesh, mat, halo, sm, fm, wm, wireSpin, cycle: { state: 'solid', t: 3 + Math.random() * 5, scan: 1.2, spin: 0 }, el, w, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
+    const L = { def, group, mesh, mat, halo, sm, fm, wm, wireSpin, cycle: { state: 'solid', t: 3 + Math.random() * 5, scan: 1.2, to: 0.5, dir: 1 }, el, w, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
     if (el) {
       const on = () => { L.hoverTarget = 1; }, off = () => { L.hoverTarget = 0; };
       el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off);
@@ -780,29 +793,30 @@ function updateLinks(t, dt, it, flash) {
       -current.x * 0.35 + Math.sin(t * 0.21 + ph * 3) * 0.15,
       Math.sin(t * 0.17 + ph * 5) * 0.14);
     L.group.updateMatrixWorld();
-    // dematerialise cycle: solid, then a line sweeps down leaving the glowing wireframe, which turns once around
-    // and rematerialises from the bottom up. Hovering (or focusing) brings the solid object straight back.
+    // dematerialise: every so often a line sweeps part of the way across (from the top or the bottom), leaving the
+    // glowing wireframe behind it, holds a moment, and sweeps back. Hovering or focusing brings the solid object back.
     const cy = L.cycle;
     if (!reduceMotion && show >= 1) {
       cy.t -= dt;
-      if (cy.state === 'solid') { if (!L.hoverTarget && cy.t <= 0) { cy.state = 'out'; } }
-      else if (L.hoverTarget && cy.state !== 'in') cy.state = 'in';
-      if (cy.state === 'out') { cy.scan -= dt / 1.8; if (cy.scan <= -0.1) { cy.scan = -0.1; cy.state = 'wire'; cy.t = 4.2; } }
-      else if (cy.state === 'wire') { cy.spin = Math.PI * 2 * smoothstep(4.2 - cy.t, 0.3, 3.9); if (cy.t <= 0) { cy.state = 'in'; } }
+      if (cy.state === 'solid') {
+        if (!L.hoverTarget && cy.t <= 0) { cy.state = 'out'; cy.to = 0.3 + Math.random() * 0.3; cy.dir = Math.random() < 0.5 ? 1 : -1; }
+      } else if (L.hoverTarget && cy.state !== 'in') cy.state = 'in';
+      if (cy.state === 'out') { cy.scan -= dt / 1.2; if (cy.scan <= cy.to) { cy.scan = cy.to; cy.state = 'hold'; cy.t = 1.4; } }
+      else if (cy.state === 'hold') { if (cy.t <= 0) cy.state = 'in'; }
       else if (cy.state === 'in') {
-        cy.spin += (Math.round(cy.spin / (Math.PI * 2)) * Math.PI * 2 - cy.spin) * (1 - Math.exp(-dt * (L.hoverTarget ? 10 : 4)));
-        cy.scan += dt / (L.hoverTarget ? 0.6 : 1.8);
-        if (cy.scan >= 1.2) { cy.scan = 1.2; cy.spin = 0; cy.state = 'solid'; cy.t = 9 + Math.random() * 7; }
+        cy.scan += dt / (L.hoverTarget ? 0.5 : 1.2);
+        if (cy.scan >= 1.2) { cy.scan = 1.2; cy.state = 'solid'; cy.t = 8 + Math.random() * 7; }
       }
     }
     const moving = cy.state !== 'solid';
-    L.wireSpin.rotation.y = cy.spin;
-    L.wm.uniforms.uScan.value = cy.scan; L.wm.uniforms.uTime.value = t;
+    L.wireSpin.visible = moving;
+    L.wm.uniforms.uScan.value = cy.scan; L.wm.uniforms.uDir.value = cy.dir; L.wm.uniforms.uTime.value = t;
     L.wm.uniforms.uWire.value = (moving ? 1 : 0) * show * L.def.wireGain;
-    L.burst = (L.burst || 0) + ((moving && cy.scan > -0.05 && cy.scan < 1.1 ? 1 : 0) - (L.burst || 0)) * (1 - Math.exp(-dt * 5));
+    const sweeping = (cy.state === 'out' || cy.state === 'in') && cy.scan < 1.1;
+    L.burst = (L.burst || 0) + ((sweeping ? 1 : 0) - (L.burst || 0)) * (1 - Math.exp(-dt * 5));
     L.fm.uniforms.uBurst.value = L.burst;
     const u = L.mat.uniforms;
-    u.uScan.value = cy.scan;
+    u.uScan.value = cy.scan; u.uDir.value = cy.dir;
     u.uHover.value = L.hover; u.uShow.value = show; u.uFlash.value = flash;
     u.uRot.value.setFromMatrix4(L.mesh.matrixWorld);
     L.halo.material.opacity = 0.22 * L.hover * show;
@@ -810,7 +824,7 @@ function updateLinks(t, dt, it, flash) {
     L.sm.uniforms.uScale.value = renderer.getPixelRatio() * H * 0.5 * L.scale;
     u.uTime.value = t;
     const fu = L.fm.uniforms;
-    fu.uTime.value = t; fu.uHover.value = L.hover; fu.uShow.value = show * smoothstep(cy.scan, -0.1, 0.3);
+    fu.uTime.value = t; fu.uHover.value = L.hover; fu.uShow.value = show;
     // chip size: one block of the edge grid, in pixels at this distance
     fu.uScale.value = renderer.getPixelRatio() * H / (2 * Math.tan(degToRad(camera.fov) / 2)) * L.fm.cellW * L.scale;
     // keep the real link over the object: its box on screen, plus room underneath for the label
