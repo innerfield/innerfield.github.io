@@ -140,6 +140,8 @@ def crystal():
     return m, W, H
 
 def export(m, W, H, dst):
+    """v: int16 vertices (normalised by the image's height, centred on the image), i: uint16 triangles (for the
+    occluder), e: uint16 edge pairs (the wireframe; its vertices are the dots), w/d: proportions. base64 each."""
     V = np.array(m.V); S = H - 12
     N = np.stack([(V[:, 0] - W / 2) / S, (H / 2 - V[:, 1]) / S, V[:, 2] / S], 1)
     Q = np.clip(np.round(N * 32767), -32767, 32767).astype(np.int16)
@@ -147,14 +149,11 @@ def export(m, W, H, dst):
     for f in m.F:
         for a, b in zip(f, f[1:] + f[:1]) if len(f) > 2 else [tuple(f)]:
             if a != b: edges.add((min(a, b), max(a, b)))
-    seg = np.array([[*Q[a], *Q[b]] for a, b in sorted(edges)], np.int16).ravel()
     tris = [(f[0], f[k], f[k + 1]) for f in m.F if len(f) > 2 for k in range(1, len(f) - 1)]
-    used = sorted({i for e in edges for i in e})
-    pts = Q[used].ravel()
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
-    out = dict(w=round((W - 12) / S, 4), d=round(float(N[:, 2].max() - N[:, 2].min()), 4), seg=len(edges),
-               p=b64(seg), pt=b64(pts), v=b64(Q.ravel()), i=b64(np.array(tris, np.uint16).ravel()))
-    json.dump(out, open(dst, 'w'))
+    out = dict(w=round((W - 12) / S, 4), d=round(float(N[:, 2].max() - N[:, 2].min()), 4),
+               v=b64(Q.ravel()), i=b64(np.array(tris, np.uint16).ravel()), e=b64(np.array(sorted(edges), np.uint16).ravel()))
+    json.dump(out, open(dst, 'w'), separators=(',', ':'))
     print(dst, 'verts', len(V), 'edges', len(edges), 'tris', len(tris))
 
 if __name__ == '__main__':

@@ -34,8 +34,6 @@ camera.position.set(0, 0, 9);
 // Start the image downloads now; the background, dust and symbols are built while they arrive.
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const images = Promise.all(['assets/head.webp', 'assets/head-depth.webp', 'assets/head-crack.webp'].map(loadImage));
-// the two link objects (image, depth) load alongside, but nothing waits on them
-const linkImages = Promise.all(['link-crystal', 'link-crystal-depth', 'link-column', 'link-column-depth'].map((n) => loadImage(`assets/${n}.webp`)));
 
 // ---------- Background: dark teal sky, slow clouds, backlit glow and rays behind the head, heat lightning ----------
 const bgMat = new THREE.ShaderMaterial({
@@ -683,9 +681,14 @@ function decodeDepth(img) {
   return { t, cpu, w, h };
 }
 const linkEls = Object.fromEntries([...document.querySelectorAll('.links a')].map((a) => [a.dataset.link, a]));
+// The links load last: once the page has finished loading and the intro is under way, so they never hold up the head.
+// They're built and compiled off to the side, then added in one go and fade in.
 async function buildLinks() {
-  const imgs = await linkImages; // in LINK_DEFS order: image, depth, image, depth
-  const wires = await Promise.all(['crystal', 'column'].map((n) => fetch(`assets/link-${n}-wire.json`).then((r) => r.json())));
+  const [imgs, wires] = await Promise.all([
+    Promise.all(['link-crystal', 'link-crystal-depth', 'link-column', 'link-column-depth'].map((n) => loadImage(`assets/${n}.webp`))), // image, depth per link
+    Promise.all(['crystal', 'column'].map((n) => fetch(`assets/link-${n}-wire.json`).then((r) => r.json()))),
+  ]);
+  const staging = new THREE.Scene();
   for (const [k, def] of LINK_DEFS.entries()) {
     const img = imgs[k * 2], dimg = imgs[k * 2 + 1];
     const tex = new THREE.Texture(img);
@@ -745,39 +748,28 @@ async function buildLinks() {
     const frags = new THREE.Points(fg, fm);
     frags.frustumCulled = false;
     group.add(frags);
-    // wireframe: segments quantised to int16 over the model's height, centred; fitted to the image's outline box
-    const wd = wires[k], q = new Int16Array(Uint8Array.from(atob(wd.p), (ch) => ch.charCodeAt(0)).buffer);
-    const oh = def.h * (1 - 12 / 512), sx = w * (1 - 12 / 512 * img.height / img.width) / wd.w, zc = def.relief * def.h * 0.5;
-    const wp = new Float32Array(q.length), wy = new Float32Array(q.length / 3);
-    for (let i = 0, j = 0; i < q.length; i += 3, j++) {
-      wp[i] = q[i] / 32767 * sx; wp[i + 1] = q[i + 1] / 32767 * oh; wp[i + 2] = q[i + 2] / 32767 * oh;
-      wy[j] = q[i + 1] / 32767 + 0.5;
+    // wireframe: a low-poly model of the object (tools/wire-models.py), its vertices quantised to int16 over the
+    // image's height and centred on the image, so it lines up with the picture. One vertex buffer serves the lines
+    // (edge pairs), the editor-style dots (every vertex) and the occluder (triangles).
+    const wd = wires[k], b64 = (str) => Uint8Array.from(atob(str), (ch) => ch.charCodeAt(0)).buffer;
+    const vq = new Int16Array(b64(wd.v)), oh = def.h * (1 - 12 / 512), zc = def.relief * def.h * 0.5;
+    const vp = new Float32Array(vq.length), vy = new Float32Array(vq.length / 3);
+    for (let i = 0; i < vq.length; i += 3) {
+      vp[i] = vq[i] / 32767 * oh; vp[i + 1] = vq[i + 1] / 32767 * oh; vp[i + 2] = vq[i + 2] / 32767 * oh;
+      vy[i / 3] = vq[i + 1] / 32767 + 0.5; // 0 at the bottom of the image, 1 at the top
     }
-    const wg = new THREE.BufferGeometry();
-    wg.setAttribute('position', new THREE.BufferAttribute(wp, 3));
-    wg.setAttribute('aY', new THREE.BufferAttribute(wy, 1));
-    const wm = wireMat(def.tint);
-    const wire = new THREE.LineSegments(wg, wm);
-    wire.frustumCulled = false;
-    const pq = new Int16Array(Uint8Array.from(atob(wd.pt), (ch) => ch.charCodeAt(0)).buffer);
-    const pp = new Float32Array(pq.length), py = new Float32Array(pq.length / 3);
-    for (let i = 0, j = 0; i < pq.length; i += 3, j++) {
-      pp[i] = pq[i] / 32767 * sx; pp[i + 1] = pq[i + 1] / 32767 * oh; pp[i + 2] = pq[i + 2] / 32767 * oh;
-      py[j] = pq[i + 1] / 32767 + 0.5;
-    }
-    const dg = new THREE.BufferGeometry();
-    dg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-    dg.setAttribute('aY', new THREE.BufferAttribute(py, 1));
-    const dm = wireMat(def.tint, true);
-    const dots = new THREE.Points(dg, dm);
-    dots.frustumCulled = false;
+    const posAttr = new THREE.BufferAttribute(vp, 3), yAttr = new THREE.BufferAttribute(vy, 1);
+    const geo = (index) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', posAttr); g.setAttribute('aY', yAttr);
+      if (index) g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64(index)), 1));
+      return g;
+    };
+    const wm = wireMat(def.tint), dm = wireMat(def.tint, true);
+    const wire = new THREE.LineSegments(geo(wd.e), wm), dots = new THREE.Points(geo(), dm);
+    wire.frustumCulled = dots.frustumCulled = false;
     // the model's own surface, drawn into depth only, hides the lines behind it so the wireframe reads cleanly
-    const vq = new Int16Array(Uint8Array.from(atob(wd.v), (ch) => ch.charCodeAt(0)).buffer);
-    const vp = new Float32Array(vq.length);
-    for (let i = 0; i < vq.length; i += 3) { vp[i] = vq[i] / 32767 * sx; vp[i + 1] = vq[i + 1] / 32767 * oh; vp[i + 2] = vq[i + 2] / 32767 * oh; }
-    const og = new THREE.BufferGeometry();
-    og.setAttribute('position', new THREE.BufferAttribute(vp, 3));
-    og.setIndex(new THREE.BufferAttribute(new Uint16Array(Uint8Array.from(atob(wd.i), (ch) => ch.charCodeAt(0)).buffer), 1));
+    const og = geo(wd.i);
     const occluder = new THREE.Mesh(og, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
     // drawn after the relief (so it never cuts into it) and before the lines
@@ -787,7 +779,7 @@ async function buildLinks() {
     wireSpin.position.z = zc;
     wireSpin.add(occluder, wire, dots);
     group.add(wireSpin);
-    scene.add(group);
+    staging.add(group);
     const el = linkEls[def.id];
     bgMat.uniforms[`uLinkCol${k}`].value.copy(def.lightCol || def.tint);
     if (def.lightShape) bgMat.uniforms[`uLinkShape${k}`].value.set(...def.lightShape);
@@ -800,11 +792,12 @@ async function buildLinks() {
     links.push(L);
   }
   layoutLinks();
-  await renderer.compileAsync(scene, camera).catch(() => {});
+  staging.traverse((o) => { if (o.material?.uniforms) for (const u of Object.values(o.material.uniforms)) if (u.value?.isTexture) renderer.initTexture(u.value); });
+  await renderer.compileAsync(staging, camera).catch(() => {});
+  for (const L of links) scene.add(L.group);
   links.ready = true;
   document.documentElement.classList.add('placed');
 }
-const linksBuilt = buildLinks().catch((e) => console.warn('links', e));
 
 // Beside the head on wide and squarish screens, below it on tall ones. The camera steps back on narrower screens to
 // make room (see viewHeight), and index.html sizes the placeholder head to match.
@@ -847,8 +840,8 @@ function updateLinks(t, dt, it, flash) {
       -current.x * 0.35 + Math.sin(t * 0.21 + ph * 3) * 0.15,
       Math.sin(t * 0.17 + ph * 5) * 0.14);
     L.group.updateMatrixWorld();
-    // dematerialise: every so often a line sweeps part of the way across (from the top or the bottom), leaving the
-    // glowing wireframe behind it, holds a moment, and sweeps back. Hovering or focusing brings the solid object back.
+    // dematerialise: every 8-15 s a line sweeps across (from the top or the bottom), leaving the glowing wireframe
+    // behind it, pauses for a beat, and sweeps back. Hovering or focusing brings the solid object back at once.
     const cy = L.cycle;
     if (!reduceMotion && show >= 1) {
       cy.t -= dt;
@@ -1016,3 +1009,8 @@ const pulse0 = cssPulse && cssPulse.currentTime != null ? cssPulse.currentTime /
 t0 = performance.now();
 frame();
 requestAnimationFrame(() => document.documentElement.classList.add('ready'));
+const pageLoaded = new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+pageLoaded.then(() => new Promise((r) => setTimeout(r, 1000))).then(buildLinks).catch((e) => {
+  console.warn('links', e);
+  document.documentElement.classList.add('links-in'); // the plain text links stay usable
+});
