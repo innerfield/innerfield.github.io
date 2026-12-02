@@ -39,26 +39,57 @@ def box(m, x0, x1, y0, y1, z0, z1, cuts_y=()):
 def column():
     W, H = 253, 512
     m = Mesh(); cx, cz = 126.5, 0.0; N = 20
-    box(m, 29, 224, 508, 467, -97.5, 97.5, cuts_y=(488,))          # plinth
-    # base mouldings: torus, scotia, torus (measured from the image's outline), then the fluted shaft
-    base = [(467, 86), (458, 86), (447, 77), (437, 66), (423, 74), (412, 64), (406, 61)]
-    shaft = [(y, 60.5) for y in (406, 372, 338, 304, 270, 236, 202)]
-    neck = [(188, 61), (183, 68), (171, 68), (165, 63)]
-    bell = [(165, 63), (140, 68), (115, 74), (90, 79), (66, 82), (56, 82)]
-    prof = [(467, 0)] + base + shaft[1:] + neck + bell[1:] + [(56, 0)]
+    box(m, cx - 80, cx + 80, 508, 470, -80, 80, cuts_y=(489,))          # plinth, square, sized to the shaft
+    # base mouldings: torus, scotia, torus, then the shaft with a few edge loops
+    base = [(470, 74), (461, 74), (450, 70), (440, 64), (428, 68), (416, 64), (408, 61)]
+    shaft = [(y, 60.5) for y in (408, 372, 338, 304, 270, 236, 202)]
+    neck = [(188, 61), (183, 66), (171, 66), (165, 62)]
+    bell = [(165, 62), (140, 66), (115, 71), (90, 76), (66, 79), (56, 79)]
+    prof = [(470, 0)] + base + shaft[1:] + neck + bell[1:] + [(56, 0)]
     lathe(m, cx, cz, prof, N, rot=math.pi / N)
-    # abacus: one flat slab, a little wider than the top of the bell
-    box(m, cx - 92, cx + 92, 56, 26, -92, 92, cuts_y=(41,))
-    # corner volutes: flat spirals under each abacus corner, joined to the corner
+    by = np.array([p[0] for p in bell][::-1], float); br = np.array([p[1] for p in bell][::-1], float)
+    bellr = lambda y: float(np.interp(y, by, br))
+    # acanthus leaves: two rows of eight, each a small curved patch rising off the bell and curling out at the tip
+    def leaf(th, y0, y1, half, out):
+        rows = []
+        for j, v in enumerate((0.0, 0.35, 0.7, 1.0)):
+            y = y0 + (y1 - y0) * v + (6 if v == 1.0 else 0)          # the tip droops a little
+            r = bellr(y) + 1.5 + out * v * v
+            if v == 1.0:
+                rows.append([m.add((cx + r * math.sin(th), y, cz + r * math.cos(th)))]); continue
+            w = half * (1 - 0.45 * v)
+            row = []
+            for u in (-1, 0, 1):
+                t = th + u * w; rr = r + (3 if u == 0 else 0)            # raised midrib
+                row.append(m.add((cx + rr * math.sin(t), y, cz + rr * math.cos(t))))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            if len(b) == 1:
+                for k in range(2): m.face(a[k], a[k + 1], b[0])
+            else:
+                for k in range(2): m.face(a[k], a[k + 1], b[k + 1], b[k])
+    for k in range(8):
+        leaf(2 * math.pi * k / 8, 165, 118, 0.26, 16)
+        leaf(2 * math.pi * (k + 0.5) / 8, 145, 88, 0.24, 18)
+    # abacus: one flat slab with a thin lip, a little wider than the top of the bell
+    box(m, cx - 90, cx + 90, 56, 30, -90, 90, cuts_y=(44,))
+    # corner volutes: ribbon spirals under each corner of the slab
     for sx in (-1, 1):
         for sz in (-1, 1):
-            c = np.array([cx + sx * 74, 72, sz * 74.0]); prev = None
-            for k in range(23):
-                a = k * 0.5; r = 15 * (1 - k / 26)
-                p = c + np.array([sx * r * math.cos(a) * 0.75, -r * math.sin(a), sz * r * math.cos(a) * 0.75])
-                i = m.add(p)
-                if prev is not None: m.F.append([prev, i])
-                prev = i
+            c = np.array([cx + sx * 70, 74, sz * 70.0]); prev = None
+            n = np.array([sx, 0, -sz]) / math.sqrt(2)  # ribbon width runs along the slab's side
+            for k in range(19):
+                a = k * 0.55; r = 17 * (1 - k / 22)
+                p = c + np.array([sx * r * math.cos(a) * 0.72, -r * math.sin(a), sz * r * math.cos(a) * 0.72])
+                pair = (m.add(p - n * 4), m.add(p + n * 4))
+                if prev is not None: m.face(prev[0], pair[0], pair[1], prev[1])
+                prev = pair
+    # a small rosette on the front of the slab (the top stays flat)
+    ctr = m.add((cx, 43, 91.5)); ring = []
+    for k in range(10):
+        r = 13 if k % 2 == 0 else 7; a = 2 * math.pi * k / 10
+        ring.append(m.add((cx + r * math.sin(a), 43 + r * math.cos(a), 91.5)))
+    for k in range(10): m.face(ctr, ring[k], ring[(k + 1) % 10])
     return m, W, H
 
 def prism(m, T, S, B, rs, rb, rot=0.0, n=6, loops=1):
