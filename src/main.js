@@ -504,7 +504,7 @@ const LINK_DEFS = [
   { id: 'projects', relief: 0.57, h: 1.75,
     tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85, light: 1.2, frags: 110, wireGain: 1, cells: 34, band: 0.85 },
   { id: 'consulting', relief: 0.17, h: 2.05,
-    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, light: 1.0, lightCol: new THREE.Color(1.0, 0.88, 0.62), lightShape: [2.0, 0.85, 0.5], frags: 50, wireGain: 0.6, cells: 30, band: 0.85, hex: true }, // its outline breaks into hexagons rather than squares
+    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, light: 1.15, lightCol: new THREE.Color(1.0, 0.88, 0.62), lightShape: [2.0, 0.85, 0.5], frags: 50, wireGain: 0.6, cells: 30, band: 0.85, hex: true }, // its outline breaks into hexagons rather than squares
 ];
 const links = [];
 const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMaterial({
