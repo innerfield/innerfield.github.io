@@ -48,6 +48,7 @@ const bgMat = new THREE.ShaderMaterial({
     // hovered links get a small copy of the head's backlight: centre (x, y), radius, strength; and colour
     uLink0: { value: new THREE.Vector4() }, uLink1: { value: new THREE.Vector4() },
     uLinkCol0: { value: new THREE.Color() }, uLinkCol1: { value: new THREE.Color() },
+    uLinkRot0: { value: 0 }, uLinkRot1: { value: 0 },
     uLinkShape0: { value: new THREE.Vector3(1.25, 0.8, 1) }, uLinkShape1: { value: new THREE.Vector3(1.25, 0.8, 1) }, // ellipse x, y; glow fill
   },
   vertexShader: /* glsl */ `
@@ -60,6 +61,7 @@ const bgMat = new THREE.ShaderMaterial({
     uniform vec2 uMouse, uFlashPos;
     uniform vec4 uLink0, uLink1;
     uniform vec3 uLinkCol0, uLinkCol1, uLinkShape0, uLinkShape1;
+    uniform float uLinkRot0, uLinkRot1;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p);
@@ -68,9 +70,10 @@ const bgMat = new THREE.ShaderMaterial({
     }
     float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
     // the head's backlight in miniature: a soft glow, shimmering rays and twinkling glints, behind a hovered link
-    vec3 linkLight(vec2 p, vec4 L, vec3 tint, vec3 shape, float t) {
+    vec3 linkLight(vec2 p, vec4 L, vec3 tint, vec3 shape, float rot, float t) {
       if (L.w < 0.002) return vec3(0.0);
       vec2 c = p - L.xy;
+      c = mat2(cos(rot), sin(rot), -sin(rot), cos(rot)) * c; // follow the object's tilt
       vec2 e = c * shape.xy; // an ellipse fitted to the object's outline
       float R = L.z, d = length(e);
       vec3 col = tint * exp(-pow(max(d - R * 0.6, 0.0) / (R * 0.7), 1.4) * 2.6) * 0.22 * shape.z;
@@ -120,7 +123,7 @@ const bgMat = new THREE.ShaderMaterial({
       float cell = hash(floor(g));
       float tw = pow(max(0.0, sin(t * (1.5 + cell * 3.0) + cell * 40.0)), 24.0);
       col += hiTeal * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * step(0.9, cell) * tw * fall * rays * 1.6;
-      col += linkLight(p, uLink0, uLinkCol0, uLinkShape0, t) + linkLight(p, uLink1, uLinkCol1, uLinkShape1, t);
+      col += linkLight(p, uLink0, uLinkCol0, uLinkShape0, uLinkRot0, t) + linkLight(p, uLink1, uLinkCol1, uLinkShape1, uLinkRot1, t);
       // vignette + grain
       col *= smoothstep(1.25, 0.25, length(p * vec2(0.85, 1.0)));
       col += (hash(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.012;
@@ -863,9 +866,15 @@ function updateLinks(t, dt, it, flash) {
     // selection trace: starts at the bottom each time the pointer arrives, and climbs to the top in 0.6 s
     L.wireSpin.visible = moving;
     // hovered: a small copy of the head's backlight comes up behind it (drawn by the background shader)
-    v3.copy(L.home).project(camera);
+    // centred on the object as it actually sits now (drifting, tilted, pushed forward on hover), and turned with it
+    const zc = L.def.relief * L.def.h * 0.5;
+    v3.set(0, -L.def.h * 0.4, zc); L.group.localToWorld(v3).project(camera);
+    const bx = v3.x * 0.5 * (W / H), byy = v3.y * 0.5;
+    v3.set(0, L.def.h * 0.4, zc); L.group.localToWorld(v3).project(camera);
+    const tx = v3.x * 0.5 * (W / H), ty = v3.y * 0.5;
+    bgMat.uniforms[`uLinkRot${L.idx}`].value = Math.atan2(tx - bx, ty - byy);
     const aspect = W / H, lr = L.def.h * L.scale * 0.5 / (2 * Math.tan(degToRad(camera.fov) / 2) * (camera.position.z - L.home.z));
-    bgMat.uniforms[`uLink${L.idx}`].value.set(v3.x * 0.5 * aspect, v3.y * 0.5, lr, L.hover * show * L.def.light);
+    bgMat.uniforms[`uLink${L.idx}`].value.set((bx + tx) / 2, (byy + ty) / 2, lr, L.hover * show * L.def.light);
     L.wm.uniforms.uScan.value = cy.scan; L.wm.uniforms.uDir.value = cy.dir; L.wm.uniforms.uTime.value = t;
     L.wm.uniforms.uWire.value = show * L.def.wireGain;
         for (const k of ['uScan', 'uDir', 'uTime', 'uWire']) L.dm.uniforms[k].value = L.wm.uniforms[k].value;
