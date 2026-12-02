@@ -489,7 +489,7 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
     uTexel: { value: new THREE.Vector2(1 / depthTex.image.width, 1 / depthTex.image.height) },
     uSize: { value: new THREE.Vector2() }, uRot: { value: new THREE.Matrix3() },
     uHover: { value: 0 }, uShow: { value: 0 }, uSat: { value: def.sat }, uTint: { value: def.tint }, uFlash: { value: 0 },
-    uEdge: { value: edgeTex }, uCells: { value: new THREE.Vector2(Math.round(def.cells * aspect), def.cells) }, uBand: { value: def.band }, uMode: { value: def.hex ? 1 : 0 }, uSelScan: { value: 2 }, uTime: { value: 0 },
+    uEdge: { value: edgeTex }, uCells: { value: new THREE.Vector2(Math.round(def.cells * aspect), def.cells) }, uBand: { value: def.band }, uMode: { value: def.hex ? 1 : 0 }, uTime: { value: 0 },
     uScan: { value: 1.2 }, uDir: { value: 1 }, // dematerialising: solid below this height (0..1), gone above it; uDir -1 flips it
   },
   vertexShader: /* glsl */ `
@@ -504,7 +504,7 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
   fragmentShader: /* glsl */ `
     uniform sampler2D uColor, uDepth, uEdge;
     uniform vec2 uTexel, uSize, uCells;
-    uniform float uRelief, uHover, uShow, uSat, uFlash, uTime, uScan, uDir, uBand, uMode, uSelScan;
+    uniform float uRelief, uHover, uShow, uSat, uFlash, uTime, uScan, uDir, uBand, uMode;
     uniform vec3 uTint;
     uniform mat3 uRot;
     varying vec2 vUv;
@@ -517,8 +517,8 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
       if (uMode < 0.5) {
         float edge = 1.0 - smoothstep(0.0, uBand, texture2D(uEdge, (cell + 0.5) / uCells).b);
         float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(cell + 5.0)) + h21(cell + 9.0) * 6.283);
-        if (mix(h21(cell + 17.0), hv, 0.65) < edge * 0.8 * (1.0 - 0.8 * uHover)) discard; // selected: the blocks settle back in
-        c.rgb *= 1.0 - 0.3 * edge;
+        if (mix(h21(cell + 17.0), hv, 0.65) < edge * 0.8 * (1.0 - uHover)) discard; // selected: whole again, every block back in place
+        c.rgb *= 1.0 - 0.3 * edge * (1.0 - uHover);
       } else {
         // hexagons: the same coming and going, on a honeycomb that suits the column's curves better than squares
         vec2 p = vUv * uCells;
@@ -529,11 +529,11 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
         vec2 huv = hc / uCells;
         float edge = 1.0 - smoothstep(0.0, uBand, texture2D(uEdge, huv).b);
         float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(hc + 5.0)) + h21(hc + 9.0) * 6.283);
-        if (mix(h21(hc + 17.0), hv, 0.65) < edge * 0.8 * (1.0 - 0.8 * uHover)) discard;
+        if (mix(h21(hc + 17.0), hv, 0.65) < edge * 0.8 * (1.0 - uHover)) discard;
         // a fine dark seam between neighbouring hexagons near the edge makes the honeycomb read
         vec2 aq = abs(gv);
         float hd = max(aq.x, dot(aq, vec2(0.5, 0.866)));
-        c.rgb *= (1.0 - 0.3 * edge) * (1.0 - 0.35 * edge * smoothstep(0.42, 0.5, hd));
+        c.rgb *= 1.0 - (0.3 * edge + 0.35 * edge * smoothstep(0.42, 0.5, hd)) * (1.0 - uHover);
         cell = floor(huv * uCells);
       }
       // the dematerialise line: a ragged row of blocks, lit in the object's colour just below it
@@ -552,8 +552,6 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
       col = mix(vec3(l), col, mix(uSat, 1.0, uHover)) * (0.62 + 0.28 * uHover);
       col += uTint * rim * (0.08 + 0.3 * uHover) + vec3(0.6, 0.85, 0.88) * (rim * 0.55 + 0.03) * uFlash;
       col += uTint * seam * 0.6;
-      float sy = vUv.y - uSelScan;
-      col += uTint * 0.3 * exp(-sy * sy / 0.0015) * uHover; // the selection trace, passing over the surface
       gl_FragColor = vec4(col, uShow);
       #include <colorspace_fragment>
     }`,
@@ -593,7 +591,7 @@ const sparkleMat = (col) => new THREE.ShaderMaterial({
 // the dematerialise line (in the model's own height, before it spins)
 const wireMat = (tint, dots) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uCol: { value: tint.clone().lerp(new THREE.Color(1, 1, 1), dots ? 0.7 : 0.35) }, uWire: { value: 0 }, uScan: { value: 1.2 }, uDir: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uSel: { value: 0 }, uSelScan: { value: 2 } },
+  uniforms: { uCol: { value: tint.clone().lerp(new THREE.Color(1, 1, 1), dots ? 0.7 : 0.35) }, uWire: { value: 0 }, uScan: { value: 1.2 }, uDir: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uSel: { value: 0 } },
   vertexShader: /* glsl */ `
     attribute float aY; // 0 at the bottom of the model, 1 at the top
     uniform float uPx;
@@ -601,15 +599,13 @@ const wireMat = (tint, dots) => new THREE.ShaderMaterial({
     void main() { vY = aY; gl_PointSize = 2.5 * uPx; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform vec3 uCol;
-    uniform float uWire, uScan, uDir, uTime, uSel, uSelScan;
+    uniform float uWire, uScan, uDir, uTime, uSel;
     varying float vY;
     void main() {
       float d = (uDir > 0.0 ? vY : 1.0 - vY) - uScan;
       float a = smoothstep(-0.03, 0.02, d) * (0.5 + 1.4 * exp(-d * d / 0.002)); // brightest right at the line
-      // selected (hover or focus): the model's wireframe shows faintly over the solid object, like a selected
-      // object in a 3D program, after a bright line traces up through it
-      float sd = vY - uSelScan;
-      a = max(a, uSel * (0.3 * step(sd, 0.0) + 1.3 * exp(-sd * sd / 0.003)));
+      // selected (hover or focus): the wireframe lifts off the solid object and expands outward, fading as it goes
+      a = max(a, uSel);
       a *= 0.85 + 0.15 * sin(vY * 140.0 - uTime * 3.0); // faint travelling scanlines
       gl_FragColor = vec4(uCol * a * uWire, 1.0);
     }`,
@@ -841,27 +837,31 @@ function updateLinks(t, dt, it, flash) {
     }
     const moving = cy.state !== 'solid';
     // selection trace: starts at the bottom each time the pointer arrives, and climbs to the top in 0.6 s
-    if (L.hoverTarget && !L.wasHover) L.selScan = -0.08;
+    // selection echo: each time the pointer arrives, the wireframe peels off the object and expands outward, fading
+    if (L.hoverTarget && !L.wasHover) L.echo = 0;
     L.wasHover = L.hoverTarget;
-    L.selScan = Math.min(2, (L.selScan ?? 2) + dt / 0.6 * 1.25);
-    L.wireSpin.visible = moving || L.hover > 0.01;
+    L.echo = Math.min(1, (L.echo ?? 1) + dt / 0.9);
+    const echoing = L.echo < 1 && !moving;
+    const eo = 1 - (1 - L.echo) ** 3; // ease out
+    L.wireSpin.scale.setScalar(echoing ? 1 + 0.45 * eo : 1);
+    L.wireSpin.visible = moving || echoing;
     L.wm.uniforms.uScan.value = cy.scan; L.wm.uniforms.uDir.value = cy.dir; L.wm.uniforms.uTime.value = t;
     L.wm.uniforms.uWire.value = show * L.def.wireGain;
-    L.wm.uniforms.uSel.value = L.hover; L.wm.uniforms.uSelScan.value = L.selScan;
-    for (const k of ['uScan', 'uDir', 'uTime', 'uWire', 'uSel', 'uSelScan']) L.dm.uniforms[k].value = L.wm.uniforms[k].value;
+    L.wm.uniforms.uSel.value = echoing ? 0.7 * (1 - L.echo) ** 1.5 * Math.min(1, L.echo * 12) : 0;
+    for (const k of ['uScan', 'uDir', 'uTime', 'uWire', 'uSel']) L.dm.uniforms[k].value = L.wm.uniforms[k].value;
     L.dm.uniforms.uPx.value = renderer.getPixelRatio();
     const sweeping = (cy.state === 'out' || cy.state === 'in') && cy.scan < 1.1;
     L.burst = (L.burst || 0) + ((sweeping ? 1 : 0) - (L.burst || 0)) * (1 - Math.exp(-dt * 5));
     L.fm.uniforms.uBurst.value = L.burst;
     const u = L.mat.uniforms;
-    u.uScan.value = cy.scan; u.uDir.value = cy.dir; u.uSelScan.value = L.selScan;
+    u.uScan.value = cy.scan; u.uDir.value = cy.dir;
     u.uHover.value = L.hover; u.uShow.value = show; u.uFlash.value = flash;
     u.uRot.value.setFromMatrix4(L.mesh.matrixWorld);
     L.sm.uniforms.uTime.value = t; L.sm.uniforms.uHover.value = L.hover; L.sm.uniforms.uShow.value = show * smoothstep(cy.scan, 0.6, 1.1);
     L.sm.uniforms.uScale.value = renderer.getPixelRatio() * H * 0.5 * L.scale;
     u.uTime.value = t;
     const fu = L.fm.uniforms;
-    fu.uTime.value = t; fu.uHover.value = L.hover; fu.uShow.value = show;
+    fu.uTime.value = t; fu.uHover.value = L.hover; fu.uShow.value = show * (1 - 0.85 * L.hover); // selected: whole, so hardly any chips
     // chip size: one block of the edge grid, in pixels at this distance
     fu.uScale.value = renderer.getPixelRatio() * H / (2 * Math.tan(degToRad(camera.fov) / 2)) * L.fm.cellW * L.scale;
     // keep the real link over the object: its box on screen, plus room underneath for the label
