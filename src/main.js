@@ -48,6 +48,7 @@ const bgMat = new THREE.ShaderMaterial({
     // hovered links get a small copy of the head's backlight: centre (x, y), radius, strength; and colour
     uLink0: { value: new THREE.Vector4() }, uLink1: { value: new THREE.Vector4() },
     uLinkCol0: { value: new THREE.Color() }, uLinkCol1: { value: new THREE.Color() },
+    uLinkShape0: { value: new THREE.Vector3(1.25, 0.8, 1) }, uLinkShape1: { value: new THREE.Vector3(1.25, 0.8, 1) }, // ellipse x, y; glow fill
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -58,7 +59,7 @@ const bgMat = new THREE.ShaderMaterial({
     uniform vec2 uRing;
     uniform vec2 uMouse, uFlashPos;
     uniform vec4 uLink0, uLink1;
-    uniform vec3 uLinkCol0, uLinkCol1;
+    uniform vec3 uLinkCol0, uLinkCol1, uLinkShape0, uLinkShape1;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p);
@@ -67,12 +68,13 @@ const bgMat = new THREE.ShaderMaterial({
     }
     float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
     // the head's backlight in miniature: a soft glow, shimmering rays and twinkling glints, behind a hovered link
-    vec3 linkLight(vec2 p, vec4 L, vec3 tint, float t) {
+    vec3 linkLight(vec2 p, vec4 L, vec3 tint, vec3 shape, float t) {
       if (L.w < 0.002) return vec3(0.0);
       vec2 c = p - L.xy;
-      float R = L.z, d = length(c * vec2(1.25, 0.8)); // taller than wide, like the objects
-      vec3 col = tint * exp(-pow(max(d - R * 0.6, 0.0) / (R * 0.7), 1.4) * 2.6) * 0.22;
-      float ang = atan(c.y, c.x);
+      vec2 e = c * shape.xy; // an ellipse fitted to the object's outline
+      float R = L.z, d = length(e);
+      vec3 col = tint * exp(-pow(max(d - R * 0.6, 0.0) / (R * 0.7), 1.4) * 2.6) * 0.22 * shape.z;
+      float ang = atan(e.y, e.x);
       float rays = pow(noise(vec2(ang * 7.0, t * 0.5 + L.x * 9.0)), 3.0) * 0.8 + pow(noise(vec2(ang * 17.0 + 4.0, t * 1.1)), 6.0) * 1.4;
       float fall = smoothstep(R * 0.6, R * 0.95, d) * exp(-(d - R) / (R * 0.55));
       col += mix(tint, vec3(1.0), 0.25) * rays * fall * 0.22;
@@ -118,7 +120,7 @@ const bgMat = new THREE.ShaderMaterial({
       float cell = hash(floor(g));
       float tw = pow(max(0.0, sin(t * (1.5 + cell * 3.0) + cell * 40.0)), 24.0);
       col += hiTeal * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * step(0.9, cell) * tw * fall * rays * 1.6;
-      col += linkLight(p, uLink0, uLinkCol0, t) + linkLight(p, uLink1, uLinkCol1, t);
+      col += linkLight(p, uLink0, uLinkCol0, uLinkShape0, t) + linkLight(p, uLink1, uLinkCol1, uLinkShape1, t);
       // vignette + grain
       col *= smoothstep(1.25, 0.25, length(p * vec2(0.85, 1.0)));
       col += (hash(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.012;
@@ -501,7 +503,7 @@ const LINK_DEFS = [
   { id: 'projects', relief: 0.57, h: 1.75,
     tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85, light: 1.2, frags: 110, wireGain: 1, cells: 34, band: 0.85 },
   { id: 'consulting', relief: 0.17, h: 2.05,
-    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, light: 0.9, frags: 50, wireGain: 0.6, cells: 30, band: 0.85, hex: true }, // its outline breaks into hexagons rather than squares
+    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, light: 1.0, lightCol: new THREE.Color(1.0, 0.88, 0.62), lightShape: [2.0, 0.85, 0.5], frags: 50, wireGain: 0.6, cells: 30, band: 0.85, hex: true }, // its outline breaks into hexagons rather than squares
 ];
 const links = [];
 const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMaterial({
@@ -784,7 +786,8 @@ async function buildLinks() {
     group.add(wireSpin);
     scene.add(group);
     const el = linkEls[def.id];
-    bgMat.uniforms[`uLinkCol${k}`].value.copy(def.tint);
+    bgMat.uniforms[`uLinkCol${k}`].value.copy(def.lightCol || def.tint);
+    if (def.lightShape) bgMat.uniforms[`uLinkShape${k}`].value.set(...def.lightShape);
     const L = { idx: k, def, group, mesh, mat, sm, fm, wm, dm, wireSpin, cycle: { state: 'solid', t: 3 + Math.random() * 5, scan: 1.2, to: 0.5, dir: 1 }, el, w, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
     if (el) {
       const on = () => { L.hoverTarget = 1; }, off = () => { L.hoverTarget = 0; };
