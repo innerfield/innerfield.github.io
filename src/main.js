@@ -479,7 +479,7 @@ const LINK_DEFS = [
   { id: 'projects', relief: 0.57, h: 1.75,
     tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85, frags: 110, wireGain: 1, cells: 34, band: 0.85 },
   { id: 'consulting', relief: 0.17, h: 2.05,
-    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, frags: 50, wireGain: 0.6, cells: 48, band: 0.75, slices: true }, // slim and banded: its outline frays into horizontal strands instead of blocks
+    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, frags: 50, wireGain: 0.6, cells: 30, band: 0.85, hex: true }, // its outline breaks into hexagons rather than squares
 ];
 const links = [];
 const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMaterial({
@@ -489,7 +489,7 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
     uTexel: { value: new THREE.Vector2(1 / depthTex.image.width, 1 / depthTex.image.height) },
     uSize: { value: new THREE.Vector2() }, uRot: { value: new THREE.Matrix3() },
     uHover: { value: 0 }, uShow: { value: 0 }, uSat: { value: def.sat }, uTint: { value: def.tint }, uFlash: { value: 0 },
-    uEdge: { value: edgeTex }, uCells: { value: new THREE.Vector2(Math.round(def.cells * aspect), def.cells) }, uBand: { value: def.band }, uMode: { value: def.slices ? 1 : 0 }, uTime: { value: 0 },
+    uEdge: { value: edgeTex }, uCells: { value: new THREE.Vector2(Math.round(def.cells * aspect), def.cells) }, uBand: { value: def.band }, uMode: { value: def.hex ? 1 : 0 }, uTime: { value: 0 },
     uScan: { value: 1.2 }, uDir: { value: 1 }, // dematerialising: solid below this height (0..1), gone above it; uDir -1 flips it
   },
   vertexShader: /* glsl */ `
@@ -514,23 +514,27 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
       if (c.a < 0.5) discard;
       // the outline breaks up into blocks, like the top and bottom of the head; each block comes and goes on its own
       vec2 cell = floor(vUv * uCells);
-      float lineGlow = 0.0;
       if (uMode < 0.5) {
         float edge = 1.0 - smoothstep(0.0, uBand, texture2D(uEdge, (cell + 0.5) / uCells).b);
         float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(cell + 5.0)) + h21(cell + 9.0) * 6.283);
         if (mix(h21(cell + 17.0), hv, 0.65) < edge * 0.8) discard;
         c.rgb *= 1.0 - 0.3 * edge;
       } else {
-        // slices: the outline frays into thin horizontal strands, like a hologram drawn line by line. Each strand's
-        // ends pull in and out on their own, and the cut end glows in the object's colour
-        float row = cell.y, b = texture2D(uEdge, vUv).b;
-        float n = 0.5 + 0.5 * sin(uTime * (0.3 + 0.9 * h21(vec2(row, 3.0))) + h21(vec2(row, 7.0)) * 6.283);
-        float cut = uBand * smoothstep(0.45, 1.0, n) * (0.4 + 0.6 * h21(vec2(row, 11.0)));
-        if (b < cut) discard;
-        float f = fract(vUv.y * uCells.y);
-        if (cut > 0.02 && b < cut + 0.25 && (f < 0.18 || f > 0.82)) discard; // a hairline gap between frayed strands
-        lineGlow = step(0.02, cut) * (1.0 - smoothstep(cut, cut + 0.12, b));
-        c.rgb *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, uBand, b));
+        // hexagons: the same coming and going, on a honeycomb that suits the column's curves better than squares
+        vec2 p = vUv * uCells;
+        vec2 r = vec2(1.0, 1.732), hh = r * 0.5;
+        vec2 ga = mod(p, r) - hh, gb = mod(p - hh, r) - hh;
+        vec2 gv = dot(ga, ga) < dot(gb, gb) ? ga : gb;
+        vec2 hc = p - gv; // the hexagon's centre
+        vec2 huv = hc / uCells;
+        float edge = 1.0 - smoothstep(0.0, uBand, texture2D(uEdge, huv).b);
+        float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(hc + 5.0)) + h21(hc + 9.0) * 6.283);
+        if (mix(h21(hc + 17.0), hv, 0.65) < edge * 0.8) discard;
+        // a fine dark seam between neighbouring hexagons near the edge makes the honeycomb read
+        vec2 aq = abs(gv);
+        float hd = max(aq.x, dot(aq, vec2(0.5, 0.866)));
+        c.rgb *= (1.0 - 0.3 * edge) * (1.0 - 0.35 * edge * smoothstep(0.42, 0.5, hd));
+        cell = floor(huv * uCells);
       }
       // the dematerialise line: a ragged row of blocks, lit in the object's colour just below it
       float yy = (cell.y + 0.5) / uCells.y;
@@ -547,7 +551,7 @@ const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMa
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, mix(uSat, 1.0, uHover)) * (0.62 + 0.45 * uHover);
       col += uTint * rim * (0.08 + 0.3 * uHover) + vec3(0.6, 0.85, 0.88) * (rim * 0.55 + 0.03) * uFlash;
-      col += uTint * seam * 0.6 + uTint * lineGlow * 0.7;
+      col += uTint * seam * 0.6;
       gl_FragColor = vec4(col, uShow);
       #include <colorspace_fragment>
     }`,
@@ -605,8 +609,9 @@ const wireMat = (tint, dots) => new THREE.ShaderMaterial({
     }`,
 });
 // fragments: small square chips that flake off the outline and drift out into space, fading as they go
-const fragMat = () => new THREE.ShaderMaterial({
+const fragMat = (hex) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false,
+  defines: hex ? { HEX: 1 } : {},
   uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uHover: { value: 0 }, uShow: { value: 0 }, uReach: { value: 0.4 }, uBurst: { value: 0 } },
   vertexShader: /* glsl */ `
     attribute vec3 aDir, aCol;
@@ -630,6 +635,10 @@ const fragMat = () => new THREE.ShaderMaterial({
     void main() {
       // a square chip, its top edge a touch brighter like the head's bars
       float k = gl_PointCoord.y < 0.25 ? 1.15 : 0.9;
+      #ifdef HEX
+        vec2 q = abs(gl_PointCoord - 0.5) * 2.0; // a hexagon chip, flat top and bottom
+        if (max(q.x * 0.866 + q.y * 0.5, q.y) > 0.92) discard;
+      #endif
       gl_FragColor = vec4(vCol * k * (0.62 + 0.45 * uHover), vA * uShow);
       #include <colorspace_fragment>
     }`,
@@ -714,7 +723,7 @@ async function buildLinks() {
     fg.setAttribute('aDir', new THREE.Float32BufferAttribute(fd, 3));
     fg.setAttribute('aCol', new THREE.Float32BufferAttribute(fc, 3));
     fg.setAttribute('aSeed', new THREE.Float32BufferAttribute(fs, 2));
-    const fm = fragMat();
+    const fm = fragMat(def.hex);
     fm.cellW = cellW;
     const frags = new THREE.Points(fg, fm);
     frags.frustumCulled = false;

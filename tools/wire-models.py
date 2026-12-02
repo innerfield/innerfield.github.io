@@ -44,23 +44,17 @@ def column():
     base = [(467, 86), (458, 86), (447, 77), (437, 66), (423, 74), (412, 64), (406, 61)]
     shaft = [(y, 60.5) for y in (406, 372, 338, 304, 270, 236, 202)]
     neck = [(188, 61), (183, 68), (171, 68), (165, 63)]
-    bell = [(165, 63), (140, 73), (115, 87), (90, 99), (66, 106), (56, 106)]
+    bell = [(165, 63), (140, 68), (115, 74), (90, 79), (66, 82), (56, 82)]
     prof = [(467, 0)] + base + shaft[1:] + neck + bell[1:] + [(56, 0)]
     lathe(m, cx, cz, prof, N, rot=math.pi / N)
-    # abacus: a slab with a bevelled top, wider than the bell
-    box(m, 3, 250, 56, 36, -123, 123)
-    box(m, 12, 241, 36, 24, -114, 114)
-    # rosette on the front of the abacus
-    ros = [(24, 0), (22, 16), (16, 24), (9, 22), (4, 12), (3, 0)]
-    rr = lathe(m, cx, 0, [(y, r) for y, r in ros], 10)
-    for ring in rr:  # push it towards the viewer
-        for i in set(ring): m.V[i][2] += 96
+    # abacus: one flat slab, a little wider than the top of the bell
+    box(m, cx - 92, cx + 92, 56, 26, -92, 92, cuts_y=(41,))
     # corner volutes: flat spirals under each abacus corner, joined to the corner
     for sx in (-1, 1):
         for sz in (-1, 1):
-            c = np.array([cx + sx * 104, 78, sz * 104.0]); prev = None
+            c = np.array([cx + sx * 74, 72, sz * 74.0]); prev = None
             for k in range(23):
-                a = k * 0.5; r = 22 * (1 - k / 26)
+                a = k * 0.5; r = 15 * (1 - k / 26)
                 p = c + np.array([sx * r * math.cos(a) * 0.75, -r * math.sin(a), sz * r * math.cos(a) * 0.75])
                 i = m.add(p)
                 if prev is not None: m.F.append([prev, i])
