@@ -299,6 +299,7 @@
 .lb-overlay.on .lb { transform: none; opacity: 1; }
 
 /* narrow screens: the detail panel goes under the slots */
+.lb.stack { width: calc(880 * var(--u)); }   /* a set width, so the dialog's shape never depends on the window */
 .lb.stack .lb-body { grid-template-columns: 1fr; }
 .lb.stack .lb-detail { grid-column: 1; grid-row: auto; margin-left: 0; min-width: 0; width: auto; }
 .lb.stack .lb-tray { justify-self: center; }

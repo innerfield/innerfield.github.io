@@ -201,15 +201,24 @@
     return root;
   }
 
-  // pick a scale that fits the window, and stack the panels on narrow screens
+  // Pick the layout and scale that show the whole dialog in the window with no scrolling: panels side by side or
+  // stacked, whichever comes out larger. The dialog is measured small (so the window never squeezes it) and scaled up.
+  const CAP = 0.62;
   function fit(root) {
-    const vw = innerWidth, vh = innerHeight, narrow = vw < 760;
-    root.classList.toggle('stack', narrow);
-    if (root.dataset.fixed) return;
-    root.style.setProperty('--lb-s', 1);
-    const r = root.getBoundingClientRect(), w = r.width, h = r.height + 90;   // + plaque and gem
-    const s = Math.min((vw - 56) / w, (vh - 24) / h, narrow ? 1 : 0.62);
-    root.style.setProperty('--lb-s', Math.max(0.3, s).toFixed(3));
+    const vw = innerWidth, vh = innerHeight;
+    if (root.dataset.fixed) { root.classList.toggle('stack', vw < 760); return; }
+    const measure = stack => {
+      root.classList.toggle('stack', stack);
+      let s = 0.12;
+      for (let i = 0; i < 3; i++) {
+        root.style.setProperty('--lb-s', s.toFixed(4));
+        s = Math.min(CAP, s * Math.min((vw - 24) / root.offsetWidth, (vh - 24) / (root.offsetHeight + 90 * s)));   // + plaque and gem
+      }
+      return s;
+    };
+    const side = measure(false), stacked = side >= CAP ? 0 : measure(true), stack = stacked > side * 1.04;
+    root.classList.toggle('stack', stack);
+    root.style.setProperty('--lb-s', ((stack ? stacked : side) * 0.995).toFixed(4));
   }
 
   let current = null;
@@ -223,6 +232,8 @@
     const key = e => { if (e.key === 'Escape') shut(); };
     const rs = () => fit(root);
     addEventListener('keydown', key); addEventListener('resize', rs); fit(root);
+    // fit again once the dialog's fonts are in: they change its height
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(rs); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', rs, { once: true }); }
     current = { ov, key, rs, onClose: spec.onClose };
     requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('on')));
     setTimeout(() => { const x = root.querySelector('.lb-x'); if (x) x.focus({ preventScroll: true }); }, 60);

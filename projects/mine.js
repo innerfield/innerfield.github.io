@@ -77,7 +77,8 @@
     // the chest keeps its proportion to the archway around it (about one and two-thirds of a pillar's width), whatever
     // the window's shape; under the thin portrait archway it takes half the window's width
     const narrow = vw < 600;                          // on phones it sits above the Back to Home button
-    const cw = port ? Math.min(0.5 * vw, 0.4 * vh) : Math.min(410 * fs, 0.66 * vw, 560);
+    const wide = 1 + 0.4 * clamp((vw / vh - 1.9) / 1.1);   // on very wide, short windows it would look lost: up to 40% larger
+    const cw = port ? Math.min(0.5 * vw, 0.4 * vh) : Math.min(410 * fs * wide, 0.66 * vw, 0.62 * vh, 620);
     const cbase = port ? vh - 60 : narrow ? vh - 80 : vh * 0.965;
     document.documentElement.classList.toggle('port', port);
     L.cw = cw; L.cbase = cbase;
