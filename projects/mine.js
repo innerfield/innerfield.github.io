@@ -438,6 +438,7 @@
   function paintDust(now) {
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(L.vw * dpr), H = Math.round(L.vh * dpr);
     if (dustC.width !== W || dustC.height !== H) { dustC.width = W; dustC.height = H; }
+    if (dustC._w !== L.vw || dustC._h !== L.vh) { dustC.style.width = (dustC._w = L.vw) + 'px'; dustC.style.height = (dustC._h = L.vh) + 'px'; }   // exactly the window, as the key's own positions are
     if (!dust.length && !dustC._dirty) return;
     dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.clearRect(0, 0, W, H); dustC._dirty = dust.length > 0;
     dctx.setTransform(dpr, 0, 0, dpr, 0, 0); dctx.globalCompositeOperation = 'lighter';
