@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Innerfield · Projects</title>
+<meta name="description" content="Innerfield projects.">
+<meta name="theme-color" content="#0b0610">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mine.css">
+<link rel="stylesheet" href="loot.css">
+</head>
+<body>
+<div id="view" aria-hidden="true">
+  <div id="cave">
+    <img id="cavern" alt="">
+    <canvas id="falls"></canvas>
+    <canvas id="fx" width="835" height="471"></canvas>
+  </div>
+  <canvas id="motes"></canvas>
+  <div class="half" id="halfL"><canvas class="base"></canvas></div>
+  <div class="half" id="halfR"><canvas class="base"></canvas></div>
+  <div id="chest"><div id="chestShadow"></div><img id="chestClosed" alt=""><div id="holeShade"></div><img id="holeDisc" alt=""><img id="chestOpen" alt=""><div id="chestGlow"></div><img id="keyLight" alt=""><div id="holeHit"></div></div>
+  <!-- the archway again, without its floor: rocks, crystals and pillar bases nearer than the chest stand in front of it -->
+  <div class="half" id="frontL"><canvas class="base"></canvas><canvas class="glow"></canvas></div>
+  <div class="half" id="frontR"><canvas class="base"></canvas><canvas class="glow"></canvas></div>
+  <canvas id="keyGlow"></canvas>
+  <canvas id="sparks"></canvas>
+  <div id="vig"></div>
+</div>
+
+
+<button id="keyHit" type="button" aria-label="Take the key from the pillar and unlock the chest" hidden></button>
+<img class="kspr" id="keyHang" alt=""><img class="kspr" id="keyTilt" alt=""><img class="kspr" id="keySide" alt=""><canvas id="keyDust"></canvas>
+<nav id="steps" aria-label="Site"><a class="step" href="/">Back to Home <span aria-hidden="true">→</span></a></nav>
+
+<script src="mine.js"></script>
+<script src="loot.js"></script><script src="loot-content.js"></script>
+</body>
+</html>

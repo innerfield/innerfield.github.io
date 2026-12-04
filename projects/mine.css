@@ -1,0 +1,57 @@
+/* Projects page (innerfield.com/projects/): the gem mine behind the split archway, the chest, and the key. */
+:root { --ink: #f4ecdf; --ink-dim: rgba(244,236,223,.7); --line: rgba(244,236,223,.28); --accent: #ffd9a0; --bg: #0b0610; color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+body { font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+#view { position: fixed; inset: 0; overflow: hidden; opacity: 0; transition: opacity 1.4s ease; }
+.ready #view { opacity: 1; }
+/* the cavern: laid out in its own pixel space (1670 x 941), placed and scaled by layout() */
+#cave { position: absolute; left: 0; top: 0; width: 1670px; height: 941px; transform-origin: 0 0; will-change: transform; }
+#cave img, #cave canvas { position: absolute; display: block; user-select: none; -webkit-user-drag: none; }
+#cavern { left: 0; top: 0; width: 1670px; height: 941px; }
+#fx { left: 0; top: 0; width: 1670px; height: 941px; pointer-events: none; }
+#falls { pointer-events: none; }
+/* the archway: two halves, each pinned to its own side of the window, so the opening can widen or narrow */
+.half { position: absolute; bottom: -10px; will-change: transform; }
+.half canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.half .glow { pointer-events: none; mix-blend-mode: screen; }
+#halfL, #frontL { transform-origin: 0 100%; }
+#halfR, #frontR { transform-origin: 100% 100%; }
+.half { pointer-events: none; }
+/* the chest, on the floor in the middle of the cavern; the open one fades in over the closed one */
+#chest { position: absolute; left: 0; top: 0; width: 760px; height: 577px; transform-origin: 0 0; will-change: transform; }
+#chest img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+#chest #chestOpen { opacity: 0; top: -60px; height: 637px; }   /* 60 px taller at the top, where its lid rises; below the rim it is the closed chest itself */
+#chestShadow { position: absolute; left: -6%; right: -6%; bottom: -5%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, rgba(6,2,10,.85), rgba(6,2,10,.5) 55%, rgba(6,2,10,0)); }
+#chestGlow { position: absolute; left: 0; right: 0; top: -40%; height: 95%; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+  background: radial-gradient(ellipse 45% 50% at 50% 62%, rgba(255,214,140,.85), rgba(255,170,80,.35) 45%, rgba(255,140,60,0) 75%); }
+#chest.open { cursor: pointer; }
+/* the round boss around the keyhole: it rattles when touched without the key, and sinks in when the chest is reset */
+#chest #holeDisc { left: 321px; top: 298px; width: 116px; height: 116px; transform-origin: 58.5px 58.5px; }
+#holeShade, #holeHit { position: absolute; left: 324px; top: 301px; width: 111px; height: 111px; border-radius: 50%; }
+#holeShade { background: radial-gradient(closest-side, rgba(10,4,12,.9) 80%, rgba(10,4,12,0)); opacity: 0; pointer-events: none; }
+#holeHit { pointer-events: auto; }
+/* light showing through the keyhole as the key comes near */
+#chest #keyLight { position: absolute; left: 320px; top: 280px; width: 120px; height: 150px; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+/* the key: a hit area over the one set into the pillar, and the loose key that follows the pointer */
+#keyHit { position: fixed; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; z-index: 5; -webkit-tap-highlight-color: transparent; }
+#keyHit:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+#keyHit[hidden] { display: none; }
+#keyGlow { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+#keyDust { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 6; }
+.kspr { position: fixed; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 6; display: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+html.dragging, html.dragging * { cursor: grabbing !important; }
+#motes, #sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, rgba(8,4,12,0) 55%, rgba(8,4,12,.55) 100%),
+    linear-gradient(to top, rgba(8,4,12,.55), rgba(8,4,12,0) 22%); }
+
+
+#steps { position: fixed; right: max(clamp(16px, 4vw, 48px), env(safe-area-inset-right, 0px)); bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  opacity: 0; transition: opacity 1.2s ease 1s; }
+.ready #steps { opacity: 1; }
+.step { display: inline-flex; gap: 10px; align-items: center; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink);
+  font: inherit; font-size: 12px; letter-spacing: .08em; white-space: nowrap; text-decoration: none; cursor: pointer;
+  background: rgba(14,8,20,.42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: background .3s, border-color .3s; }
+.step:hover { background: rgba(255,217,160,.14); border-color: rgba(255,217,160,.6); }
+.step:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
