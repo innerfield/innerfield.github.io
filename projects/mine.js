@@ -74,9 +74,10 @@
       h.style.width = (port ? PW * L.ps : HW * fs) + 'px'; h.style.height = (port ? L.ph * L.ps : fh * fs) + 'px';
       h.style.left = i ? 'auto' : (port ? L.pl : -OV) + 'px'; h.style.right = i ? -OV + 'px' : 'auto';
     });
-    // the chest: sized to the window's height, kept within the opening on narrow screens
-    const narrow = vw < 600;                          // on phones the chest sits a little smaller, and above the Back to Home button
-    const cw = Math.min(0.44 * vh, (narrow ? 0.6 : 0.66) * vw, 560);
+    // the chest keeps its proportion to the archway around it (about one and two-thirds of a pillar's width), whatever
+    // the window's shape; under the thin portrait archway it takes half the window's width
+    const narrow = vw < 600;                          // on phones it sits above the Back to Home button
+    const cw = port ? Math.min(0.5 * vw, 0.4 * vh) : Math.min(410 * fs, 0.66 * vw, 560);
     const cbase = port ? vh - 60 : narrow ? vh - 80 : vh * 0.965;
     document.documentElement.classList.toggle('port', port);
     L.cw = cw; L.cbase = cbase;
@@ -346,7 +347,7 @@
   const A_TILT = SPR.tilt.ang, A_SIDE = SPR.side.ang + 2 * Math.PI;      // gem-to-tip directions, kept continuous
   const keyState = { home: true, drag: false, lock: false, open: false };
   const kHit = $('keyHit'), chestEl = $('chest'), cOpen = $('chestOpen'), cClosed = $('chestClosed'), cGlow = $('chestGlow'), kLight = $('keyLight');
-  let chestX = 0, chestY = 0, chestS = 1, pointer = [0, 0], openAt = -1, near = 0, phase = 'home', phaseAt = 0, wasLock = false;
+  let touchDrag = false, chestX = 0, chestY = 0, chestS = 1, pointer = [0, 0], openAt = -1, near = 0, phase = 'home', phaseAt = 0, wasLock = false;
   const pose = { g: 0, x: 0, y: 0, a: 0, l: 1, hang: 1, tilt: 0, side: 0, ins: 0, sy: 1, o: 1 };   // gem on screen, gem-to-tip angle and length, picture weights
   let keyTurn = 0;
   const hole = () => [chestX + CH.hole[0] * chestS, chestY + CH.hole[1] * chestS];
@@ -362,7 +363,9 @@
   function setHome(v) { keyState.home = v; buildHalves(); }
 
   function dragTarget() {
-    const [qx, qy] = pointer, lt = SPR.tilt.len * ksz(), [hx, hy] = hole(), cw = CH.w * chestS;
+    // under a finger the key would be hidden: on touch it is held larger, and rides above the fingertip
+    const big = touchDrag ? Math.max(1, 120 / (SPR.tilt.len * ksz())) : 1, [hx, hy] = hole(), cw = CH.w * chestS;
+    const lt = SPR.tilt.len * ksz() * big, qx = pointer[0] + (touchDrag ? 14 : 0), qy = pointer[1] - (touchDrag ? 58 : 0);
     const d = Math.hypot(qx + lt * Math.cos(A_TILT) - hx, qy + lt * Math.sin(A_TILT) - hy);
     const b = 1 - clamp((d - 0.08 * cw) / (0.45 * cw)), sb = b * b * (3 - 2 * b);   // 0 far away, 1 at the keyhole
     near = sb; keyState.lock = sb > (wasLock ? 0.45 : 0.6);                 // caught as soon as it has turned side-on (and held a little past that)
@@ -532,7 +535,7 @@
   kHit.addEventListener('pointerdown', e => {
     if (!keyState.home || keyState.open) return;
     e.preventDefault(); kHit.setPointerCapture(e.pointerId);
-    pointer = [e.clientX, e.clientY]; Object.assign(pose, pillarPose());
+    pointer = [e.clientX, e.clientY]; touchDrag = e.pointerType === 'touch' || e.pointerType === 'pen' || q.has('touch'); Object.assign(pose, pillarPose());
     keyState.drag = true; keyState.lock = wasLock = false; phase = 'drag'; phaseAt = performance.now();
     document.documentElement.classList.add('dragging');
     setHome(false);
