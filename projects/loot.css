@@ -151,6 +151,7 @@
 .lb-slot[data-rarity="artifact"] { --rc: #2fe0b4; --rbg: #0e3b36; }   /* the tier for real projects */
 .lb-slot[data-rarity="epic"] { --rc: #b43ce0; --rbg: #3c1650; }
 .lb-slot[data-rarity="rare"] { --rc: #2f7ae0; --rbg: #13284a; }
+.lb-slot[data-rarity="uncommon"] { --rc: #4fc24a; --rbg: #173a1c; }
 .lb-slot[data-rarity="common"] { --rc: #8a8784; --rbg: #2a2a2c; }
 .lb-slot[data-rarity="empty"] { --rc: #4a3c3a; --rbg: #241c1f; cursor: default; }
 .lb-slot[data-rarity="empty"]::after {   /* a faint compass star */
@@ -194,6 +195,7 @@
 .lb-rarity[data-r="artifact"] { background: linear-gradient(180deg, #a8ffe6, #1f9c80); } .lb-rarity[data-r="artifact"] span { color: #c9fff0; background: linear-gradient(180deg, #14564a, #0a2f29); }
 .lb-rarity[data-r="epic"] { background: linear-gradient(180deg, #e7a4ff, #8a2bb0); } .lb-rarity[data-r="epic"] span { color: #f1c8ff; background: linear-gradient(180deg, #4a1a5e, #2c0c3a); }
 .lb-rarity[data-r="rare"] { background: linear-gradient(180deg, #9cc6ff, #2d64c0); } .lb-rarity[data-r="rare"] span { color: #c9e0ff; background: linear-gradient(180deg, #16305a, #0c1a35); }
+.lb-rarity[data-r="uncommon"] { background: linear-gradient(180deg, #b6f5a6, #2f8f33); } .lb-rarity[data-r="uncommon"] span { color: #d2ffc8; background: linear-gradient(180deg, #1c4a1f, #0f2a12); }
 .lb-rarity[data-r="common"] { background: linear-gradient(180deg, #ddd, #777); } .lb-rarity[data-r="common"] span { color: #eee; background: linear-gradient(180deg, #3a3a3c, #232325); }
 .lb-dtype { color: var(--ink); font-size: calc(30 * var(--u)); }
 .lb-rule { position: relative; height: calc(14 * var(--u)); margin: calc(12 * var(--u)) 0; }
