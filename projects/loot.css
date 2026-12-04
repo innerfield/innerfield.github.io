@@ -290,7 +290,8 @@
 
 /* ---------- the overlay that holds a dialog ---------- */
 .lb-overlay {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: 12px;
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
   background: radial-gradient(ellipse at 50% 55%, rgba(10, 4, 14, .35), rgba(6, 2, 8, .78));
   opacity: 0; transition: opacity .35s ease;
 }
@@ -299,9 +300,20 @@
 .lb-overlay.on .lb { transform: none; opacity: 1; }
 
 /* narrow screens: the detail panel goes under the slots */
-.lb.stack { width: calc(880 * var(--u)); }   /* a set width, so the dialog's shape never depends on the window */
+/* The stacked dialog is tuned for recent iPhones held upright (390 to 440 px wide, about 660 px tall with Safari's bars
+   showing): it is kept narrow and short so it can be drawn large, which is what makes its text readable there.
+   A set width, so its shape never depends on the window. */
+.lb.stack { width: calc(790 * var(--u)); }
+.lb.stack .lb-tray { --cols: 7; grid-template-columns: repeat(7, calc(87 * var(--u))); gap: calc(11 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); }
+.lb.stack .lb-slot:nth-child(n+15)[data-rarity="empty"] { display: none; }   /* two full rows of seven */
+.lb.stack .lb-slot { border-radius: calc(12 * var(--u)); }
+.lb.stack .lb-slot .n { font-size: calc(24 * var(--u)); right: calc(8 * var(--u)); bottom: calc(3 * var(--u)); }
+.lb.stack .lb-foot { flex-wrap: nowrap; gap: calc(10 * var(--u)); padding-left: calc(6 * var(--u)); padding-right: calc(6 * var(--u)); }
+.lb.stack .lb-foot .grp { font-size: calc(27 * var(--u)); gap: calc(10 * var(--u)); }
+.lb.stack .lb-foot img { height: calc(36 * var(--u)); }
+.lb.stack .lb-foot .gold { margin-left: calc(6 * var(--u)); }
 .lb.stack .lb-body { grid-template-columns: 1fr; }
-.lb.stack .lb-detail { grid-column: 1; grid-row: auto; margin-left: 0; min-width: 0; width: auto; }
+.lb.stack .lb-detail { grid-column: 1; grid-row: auto; margin-left: 0; min-width: 0; width: auto; min-height: calc(546 * var(--u)); }   /* one height for every item, so the dialog never changes size */
 .lb.stack .lb-tray { justify-self: center; }
 @media (prefers-reduced-motion: reduce) { .lb-overlay .lb, .lb-overlay { transition: none; } .lb-btn:hover::after { animation: none; } }
 /* narrow screens: a long title would run into the close button, so the plaque is drawn a little smaller */
