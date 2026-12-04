@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap" media="print" onload="this.media='all'">
   <script>document.documentElement.classList.add('js')</script>
   <link rel="icon" href="assets/favicon.png" type="image/png">
-  <link rel="preload" href="assets/sky.webp" as="image" media="(min-aspect-ratio: 4/5)">
-  <link rel="preload" href="assets/sky-tall.webp" as="image" media="(max-aspect-ratio: 4/5)">
+  <link rel="preload" href="assets/sky.webp" as="image" media="(min-aspect-ratio: 17/20)">
+  <link rel="preload" href="assets/sky-tall.webp" as="image" media="(max-aspect-ratio: 17/20)">
   <link rel="preload" href="assets/head-fallback.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/head.webp" as="image">
   <link rel="preload" href="assets/head-depth.webp" as="image">
@@ -38,9 +38,11 @@
     @media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: 0.6; } }
     .no-webgl .pulse { animation: none; opacity: 0.6; }
     @media (max-aspect-ratio: 5/4) { .fallback { --h: 51.22vh; } }
-    @media (max-aspect-ratio: 17/20) { .fallback { --h: min(44.68vh, 95.45vw); } }
-    @media (max-aspect-ratio: 4/5) {
-      .fallback { background-image: url(assets/sky-tall.webp); background-size: cover; }
+    /* portrait: the head sits a tenth of the screen higher, leaving room for the links underneath (PORTRAIT_LIFT) */
+    @media (max-aspect-ratio: 17/20) {
+      .fallback { --h: min(44.68vh, 95.45vw); background-image: url(assets/sky-tall.webp); background-size: cover; background-position: center 40%; }
+      .fallback img { top: -10vh; }
+      .fallback .pulse { top: 40%; }
     }
     .ready .fallback { opacity: 0; pointer-events: none; }
     .no-webgl .fallback { opacity: 1; }

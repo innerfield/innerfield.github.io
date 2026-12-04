@@ -40,7 +40,7 @@ const bgMat = new THREE.ShaderMaterial({
   depthWrite: false,
   depthTest: false,
   uniforms: {
-    uTime: { value: 0 }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector2() }, uHeadR: { value: 0.25 },
+    uTime: { value: 0 }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector2() }, uHeadR: { value: 0.25 }, uHeadY: { value: 0 },
     uFlash: { value: 0 }, uFlashPos: { value: new THREE.Vector2(0.4, 0.2) },
     uPulse: { value: 0 }, uRing: { value: new THREE.Vector2() }, // intro: breathing glow, and a ring of light (radius, strength)
     // hovered links get a small copy of the head's backlight: centre (x, y), radius, strength; and colour
@@ -54,7 +54,7 @@ const bgMat = new THREE.ShaderMaterial({
     void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
-    uniform float uTime, uAspect, uHeadR, uFlash, uPulse;
+    uniform float uTime, uAspect, uHeadR, uHeadY, uFlash, uPulse;
     uniform vec2 uRing;
     uniform vec2 uMouse, uFlashPos;
     uniform vec4 uLink0, uLink1;
@@ -104,7 +104,7 @@ const bgMat = new THREE.ShaderMaterial({
         col += vec3(0.42, 0.72, 0.74) * uFlash * (lit * 0.7 + exp(-fd * 1.6) * 0.05);
       }
       // glow from behind the head, like a backlit eclipse
-      vec2 c = p - uMouse * 0.03;
+      vec2 c = p - uMouse * 0.03 - vec2(0.0, uHeadY);
       float d = length(c * vec2(1.0, 0.85));
       float R = uHeadR;
       col += teal * exp(-pow(max(d - R * 0.7, 0.0) / (R * 0.7), 1.4) * 2.6) * 0.3;
@@ -802,20 +802,24 @@ async function buildLinks() {
 // Beside the head on wide and squarish screens, below it on tall ones. The camera steps back on narrower screens to
 // make room (see viewHeight), and index.html sizes the placeholder head to match.
 const LINK_SIDE_MIN_ASPECT = 0.85;
+// portrait screens: the head sits higher (a tenth of the screen) and the links get the room underneath
+const PORTRAIT_LIFT = 0.1;
+let headLift = 0;
 const viewHeight = (aspect) => (aspect >= 1.25 ? 6.6 : aspect >= LINK_SIDE_MIN_ASPECT ? 8.2 : Math.max(9.4, 4.4 / aspect));
 function layoutLinks() {
   const tanHalf = Math.tan(degToRad(camera.fov) / 2), hh = camera.position.z * tanHalf, hw = hh * camera.aspect;
   const side = camera.aspect >= LINK_SIDE_MIN_ASPECT;
   const free = hw - HEAD_W / 2 - 0.35; // room beside the head and its bars
   // one scale for both, so the crystal and column keep their relative size
-  const s = 0.72 * (side ? Math.min(1, (free - 0.15) / 1.5) : Math.min(1, (hh - HEAD_H / 2 - 0.4 - 0.35) / 2.05));
+  const below = hh + headLift - HEAD_H / 2 - 0.35; // portrait: from the bottom of the head's bars to the bottom edge
+  const s = 0.72 * (side ? Math.min(1, (free - 0.15) / 1.5) : Math.min(1.3, (below - 0.5) / 2.05));
   for (const [k, L] of links.entries()) {
     const dir = k === 0 ? -1 : 1;
     L.scale = s;
     L.group.scale.setScalar(s);
     L.home = side
       ? new THREE.Vector3(dir * (HEAD_W / 2 + 0.35 + free / 2), -hh + 0.75 + 0.75, 0.2) // low in the free space either side
-      : new THREE.Vector3(dir * Math.min(hw * 0.48, 1.6), -hh + 0.45 + 1.0 * s, 0.2);
+      : new THREE.Vector3(dir * Math.min(hw * 0.5, 1.6), -hh + below * 0.47, 0.2); // centred in the room below the head
   }
 }
 const v3 = new THREE.Vector3();
@@ -933,6 +937,8 @@ function resize() {
   camera.updateProjectionMatrix();
   bgMat.uniforms.uAspect.value = camera.aspect;
   bgMat.uniforms.uHeadR.value = HEAD_H / 2 / (camera.position.z * tanHalf) / 2; // head radius in screen units
+  headLift = camera.aspect < LINK_SIDE_MIN_ASPECT ? PORTRAIT_LIFT * viewHeight(camera.aspect) : 0;
+  bgMat.uniforms.uHeadY.value = camera.aspect < LINK_SIDE_MIN_ASPECT ? PORTRAIT_LIFT : 0;
   glintMat.uniforms.uScale.value = renderer.getPixelRatio() * h * 0.05;
   layoutLinks();
 }
@@ -968,7 +974,7 @@ function frame() {
   current.lerp(target, 0.045);
   // the flat head would turn like a paper cut-out, so turning only comes in as it fills out
   rig.rotation.set(-current.y * 0.14 * inflate, current.x * ROT_RANGE * inflate, 0);
-  rig.position.y = (Math.sin(t * 0.6) * 0.75 + Math.sin(t * 0.23 + seed) * 0.25) * 0.04 * inflate;
+  rig.position.y = headLift + (Math.sin(t * 0.6) * 0.75 + Math.sin(t * 0.23 + seed) * 0.25) * 0.04 * inflate;
   rig.scale.setScalar(1 + START_SCALE * (1 - inflate));
   rig.updateMatrixWorld();
 
