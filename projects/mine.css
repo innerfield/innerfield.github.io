@@ -38,7 +38,7 @@ body { font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: anti
 #keyHit:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 #keyHit[hidden] { display: none; }
 #keyGlow { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
-#keyDust { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 6; }
+#keyDust { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 6; }   /* sized in px by the script: on phones 100vh is taller than the visible window, which would stretch the motes off the keyhole */
 .kspr { position: fixed; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 6; display: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
 html.dragging, html.dragging * { cursor: grabbing !important; }
 #motes, #sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
