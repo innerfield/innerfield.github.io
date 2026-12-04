@@ -367,14 +367,18 @@
     // under a finger the key would be hidden: on touch it is held larger, and rides above the fingertip
     const big = touchDrag ? Math.max(1, 120 / (SPR.tilt.len * ksz())) : 1, [hx, hy] = hole(), cw = CH.w * chestS;
     const lt = SPR.tilt.len * ksz() * big, qx = pointer[0] + (touchDrag ? 14 : 0), qy = pointer[1] - (touchDrag ? 58 : 0);
-    const d = Math.hypot(qx + lt * Math.cos(A_TILT) - hx, qy + lt * Math.sin(A_TILT) - hy);
-    const b = 1 - clamp((d - 0.08 * cw) / (0.45 * cw)), sb = b * b * (3 - 2 * b);   // 0 far away, 1 at the keyhole
-    near = sb; keyState.lock = sb > (wasLock ? 0.45 : 0.6);                 // caught as soon as it has turned side-on (and held a little past that)
+    // How near the key is to the keyhole: the nearest point of the whole key, bow to tip, counts, and so does the
+    // pointer itself. People carry the key by its bow, and bring whichever end comes naturally to the lock.
+    const tx_ = lt * Math.cos(A_TILT), ty_ = lt * Math.sin(A_TILT), u = clamp(((hx - qx) * tx_ + (hy - qy) * ty_) / (lt * lt));
+    const d = Math.min(Math.hypot(qx + u * tx_ - hx, qy + u * ty_ - hy), Math.hypot(pointer[0] - hx, pointer[1] - hy));
+    const reach = Math.max(0.45 * cw, 120);                                          // never a fiddly target, however small the chest
+    const b = 1 - clamp((d - 0.08 * cw) / reach), sb = b * b * (3 - 2 * b);   // 0 far away, 1 at the keyhole
+    near = sb; keyState.lock = sb > (wasLock ? 0.3 : 0.45);                 // caught well before it arrives, and held until clearly pulled away
     if (keyState.lock && !wasLock) glints.push({ key: 'catch', src: 'chest', x: CH.hole[0], y: CH.hole[1], born: t, life: 0.5, size: 40, rot: 0 });
     wasLock = keyState.lock;
     const lp = lockPose(0), m = keyState.lock ? 1 : sb * 0.45, f = keyState.lock ? 1 : sb;
     return { x: qx + (lp.x - qx) * m, y: qy + (lp.y - qy) * m, a: A_TILT + (A_SIDE - A_TILT) * f, l: lt + (lp.l - lt) * f,
-      hang: 0, tilt: 1 - clamp((f - 0.3) / 0.25), side: clamp((f - 0.3) / 0.25), ins: 0, sy: 1, o: 1 };   // a quick cross-fade partway through the turn
+      hang: 0, tilt: keyState.lock ? 0 : 1, side: keyState.lock ? 1 : 0, ins: 0, sy: 1, o: 1 };   // the side-on key shows exactly when letting go would unlock
   }
   function drawKey(show) {
     for (const k in SPR) {
