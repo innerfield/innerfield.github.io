@@ -3,10 +3,15 @@
   const BW = 1670, BH = 941;           // the cavern image
   const HW = 835, FH = 941;            // each half of the archway
   const SH_A = 410, SH_P = 72;         // the repeatable stretch of each pillar's shaft (one carved diamond)
-  const KP = { x: 175, y: 595, w: 60, h: 115, gem: [204, 641.5], tip: [204, 682] };   // the key inlaid in the pillar's upper diamond (frame px)
+  const KP = { src: 'l', x: 175, y: 595, w: 60, h: 115, gem: [204, 641.5], tip: [204, 682] };   // the key inlaid in the pillar's upper diamond (frame px)
   const KEY_SIZE = 0.32 * 760 / 520;   // key-picture px per chest px: the loose key is about a third of the chest's width
   const CH = { w: 760, h: 577, hole: [380, 344], base: 567 };            // chest images: keyhole, and the base line
   const PILLAR = 245;                  // width of a pillar, sides included, in frame pixels
+  // Phones held upright get their own archway: one tall frame (Gil's portrait picture) fitted to the window's width.
+  // Its pillars are lengthened or shortened between rows P_A and P_B to match the window's height.
+  const PW = 941, PH = 1672, P_A = 300, P_B = 1040, P_CX = 16, P_OV = 6;   // P_CX: rock cropped off each side; P_OV: overhang for the sway
+  const P_FRONT = 1542;                // down to this row the lower frame stands in front of the chest (below it is floor)
+  const PKP = { src: 'pk', x: 133.4, y: 288, w: 42, h: 97.7, gem: [154, 307.6], tip: [154, 385.3] };   // there the key hangs from the left lantern, clear of the screen's edge
   const q = new URLSearchParams(location.search);
   const FREEZE = q.has('freeze');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,13 +21,24 @@
 
   const A = {
     cavern: img('assets/cavern.webp'), crystals: img('assets/cavern-crystals.webp'), falls: img('assets/falls.png'),
-    fl: img('assets/frame-l.webp'), fr: img('assets/frame-r.webp'), sl: img('assets/shaft-l.webp'), sr: img('assets/shaft-r.webp'),
-    cl: img('assets/crystals-l.webp'), cr: img('assets/crystals-r.webp'), ffl: img('assets/front-l.webp'), ffr: img('assets/front-r.webp'),
     kp: img('assets/key-pillar.webp'), cc: img('assets/chest-closed.webp'), co: img('assets/chest-open.webp'), hd: img('assets/keyhole-disc.webp'),
     kh: img('assets/key-hang.webp'), kt: img('assets/key-drag.webp'), ksd: img('assets/key-lock.webp'), kl: img('assets/keyhole-light.webp'),
   };
   $('chestClosed').src = A.cc.src; $('chestOpen').src = A.co.src; $('keyHang').src = A.kh.src; $('keyTilt').src = A.kt.src; $('keySide').src = A.ksd.src; $('keyLight').src = A.kl.src; $('holeDisc').src = A.hd.src;
   $('cavern').src = A.cavern.src;
+  // the archway's pictures are loaded for the shape the window has now; the other set only if the window changes shape
+  const SETS = {
+    land: { fl: 'frame-l', fr: 'frame-r', sl: 'shaft-l', sr: 'shaft-r', cl: 'crystals-l', cr: 'crystals-r', ffl: 'front-l', ffr: 'front-r' },
+    port: { pf: 'frame-p', pc: 'crystals-p' },
+  };
+  const setReady = {};
+  function loadSet(name) {
+    if (!setReady[name]) { const ims = Object.entries(SETS[name]).map(([k, f]) => A[k] = img('assets/' + f + '.webp'));
+      setReady[name] = Promise.all(ims.map(i => i.decode().catch(() => {}))).then(() => { setReady[name] = true; }); }
+    return setReady[name];
+  }
+  // upright and narrow enough that the portrait frame fits without squeezing its pillars much
+  const wantPort = () => innerWidth < innerHeight && innerWidth / innerHeight < 0.66;
 
   const cave = $('cave'), halves = [$('halfL'), $('halfR')], fronts = [$('frontL'), $('frontR')];
   const FRONT_TOP = 560;               // the front layers start at this frame row
@@ -32,36 +48,62 @@
   // The two halves of the archway are scaled so a pillar takes at most about a fifth of the window's width.
   // On tall windows that leaves them short, so each pillar's shaft is lengthened by repeating a carved diamond
   // until the archway reaches the top. The cavern behind is scaled to fill whatever opening is left.
-  let L = { fs: 1, n: 0, sb: 1, bx: 0, by: 0 };
+  let L = { fs: 1, n: 0, sb: 1, bx: 0, by: 0 }, K = KP;   // K: where the key hangs in the current archway
+  const pY = y => y < P_A ? y : y < P_B ? P_A + (y - P_A) * L.k : y + L.ext;   // a row of the portrait frame, after its pillars are lengthened
   function layout() {
-    const vw = innerWidth, vh = innerHeight;
+    const vw = innerWidth, vh = innerHeight, port = wantPort();
+    if (ready && setReady[port ? 'port' : 'land'] !== true) { loadSet(port ? 'port' : 'land').then(layout); return; }
     const s = (vh + 10) / FH;
     let fs = Math.min(s, 0.21 * vw / PILLAR), n = 0;
     if (fs < s) { n = Math.ceil(((vh + 10) / fs - FH) / SH_P); fs = (vh + 10) / (FH + n * SH_P); }
     const fh = FH + n * SH_P;
     // the cavern must fill the opening between the pillars, and the window, with a margin for the parallax
-    const open = vw - 2 * (186 * fs - OV);
+    const open = port ? vw : vw - 2 * (186 * fs - OV);
     const sb = Math.max((vh + 30) / BH, (vw + 40) / BW, open / BW * 1.02, s);
     const focus = vw < vh ? 0.6 : 0.5;              // on phones, centre a little to the right, on the waterfalls
     const bx = clamp(vw / 2 - BW * sb * focus, vw + 20 - BW * sb, -20);
     const by = vh + 15 - BH * sb;                     // floor on the floor
-    L = { fs, n, fh, sb, bx, by, vw, vh };
+    L = { fs, n, fh, sb, bx, by, vw, vh, port };
+    K = port ? PKP : KP;
+    if (port) {   // one frame across the whole window; the right-hand elements rest
+      const ps = (vw + 2 * P_OV) / (PW - 2 * P_CX), ph = Math.round((vh + 14) / ps);
+      Object.assign(L, { ps, ph, ext: ph - PH, k: 1 + (ph - PH) / (P_B - P_A), pl: -P_OV - P_CX * ps, pt: vh + 10 - ph * ps });
+    }
     [...halves, ...fronts].forEach((h, j) => { const i = j % 2;
-      h.style.width = (HW * fs) + 'px'; h.style.height = (fh * fs) + 'px';
-      h.style.left = i ? 'auto' : -OV + 'px'; h.style.right = i ? -OV + 'px' : 'auto';
+      h.style.display = port && i ? 'none' : '';
+      h.style.width = (port ? PW * L.ps : HW * fs) + 'px'; h.style.height = (port ? L.ph * L.ps : fh * fs) + 'px';
+      h.style.left = i ? 'auto' : (port ? L.pl : -OV) + 'px'; h.style.right = i ? -OV + 'px' : 'auto';
     });
     // the chest: sized to the window's height, kept within the opening on narrow screens
     const narrow = vw < 600;                          // on phones the chest sits a little smaller, and above the Back to Home button
     const cw = Math.min(0.44 * vh, (narrow ? 0.6 : 0.66) * vw, 560);
-    const cbase = narrow ? vh - 80 : vh * 0.965;
+    const cbase = port ? vh - 60 : narrow ? vh - 80 : vh * 0.965;
+    document.documentElement.classList.toggle('port', port);
     L.cw = cw; L.cbase = cbase;
     for (const k of ['keyHang', 'keyTilt', 'keySide']) $(k).style.width = SPR_W[k] + 'px';
     buildHalves();
   }
 
   // draw each half at its native resolution with the shaft lengthened by n repeats
+  // the portrait frame (or a picture of it at another size, such as the half-size crystals) drawn with its pillars lengthened
+  function drawPortrait(c, im, s) {
+    const r = im.width / PW, cut = [0, P_A, P_B, PH];
+    for (let i = 0; i < 3; i++) { const a = cut[i], b = cut[i + 1], ya = pY(a), yb = i === 2 ? L.ph : pY(b);
+      c.drawImage(im, 0, a * r, im.width, (b - a) * r, 0, ya * s, PW * s, (yb - ya) * s); }
+  }
+  function buildPortrait() {
+    const { ph } = L, base = halves[0].querySelector('.base'), fb = fronts[0].querySelector('.base');
+    for (const cv of [base, fb]) if (cv.width !== PW || cv.height !== ph) { cv.width = PW; cv.height = ph; }
+    const c = base.getContext('2d'); c.clearRect(0, 0, PW, ph); drawPortrait(c, A.pf, 1);
+    // in front of the chest: the pedestals, rocks and crystals, down to where the floor begins
+    const f = fb.getContext('2d'); f.clearRect(0, 0, PW, ph);
+    f.save(); f.beginPath(); f.rect(0, pY(P_B), PW, pY(P_FRONT) - pY(P_B)); f.clip(); drawPortrait(f, A.pf, 1); f.restore();
+    if (keyState.home) for (const g of [c, f]) g.drawImage(A.kh, PKP.x, PKP.y, PKP.w, PKP.h);
+    const g = fronts[0].querySelector('.glow'); g.width = Math.ceil(PW / 2); g.height = Math.ceil(ph / 2);
+  }
   function buildHalves() {
     if (!ready) return;
+    if (L.port) return buildPortrait();
     const { n, fh } = L;
     [[A.fl, A.sl, A.cl], [A.fr, A.sr, A.cr]].forEach(([fi, si, ci], k) => {
       const base = halves[k].querySelector('.base');
@@ -161,7 +203,18 @@
 
   // ---------- the archway: its two lanterns flicker, its crystals breathe ----------
   const LANTERNS = [[306, 187], [1374 - HW, 187]];
+  const P_LANTERNS = [[153, 240], [787, 240]];
   function paintFrame(t) {
+    if (L.port) {
+      const g = fronts[0].querySelector('.glow').getContext('2d');
+      g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.45)); drawPortrait(g, A.pc, 0.5);
+      P_LANTERNS.forEach(([lx, ly], k) => {
+        const f = 0.7 + 0.18 * Math.sin(t * 7.3 + k) + 0.12 * Math.sin(t * 17.1 + k * 3), s = 52 * (0.92 + 0.12 * f);
+        g.globalAlpha = f * 0.55; g.drawImage(WARM, lx / 2 - s, pY(ly) / 2 - s, s * 2, s * 2);
+      });
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return;
+    }
     fronts.forEach((h, k) => {
       const g = h.querySelector('.glow').getContext('2d'), sh = h.glowShift || 0, W = HW / 2;
       g.clearRect(0, 0, W, g.canvas.height);
@@ -197,7 +250,7 @@
   // ---------- sparkles and sparks ----------
   // Points on the crystals glint now and then, a star of light that flares and fades.
   // Every few seconds a crystal in the foreground throws off a shower of sparks, as if struck by a pick.
-  const FXP = {"crys_l":[128,698,17,679,136,623,17,660,47,647,319,790,147,677,20,694,147,619,76,737,315,776,380,827,142,774,2,556,106,754,129,781,293,888,60,527,375,822,52,508,119,754,352,863,39,696,306,787,356,808,73,537,39,692,126,635,59,546,56,534,309,883,16,680,103,648,325,748,114,648,47,517,45,657,66,542,145,804,76,637,20,655,381,826,99,656,91,735,82,754,37,522,15,570,317,884,26,688,52,717,64,514,71,730,96,657,22,681,101,764,96,750,32,690,392,833,17,678,367,811,25,554,97,717,5,681,39,523,73,568,52,735,0,695,6,637,32,687,39,535,72,731,149,771,78,731,69,544,25,708,16,561,3,653,79,721,84,734,53,635,34,529,318,778,59,743,373,823,79,692,72,758,24,572,39,519,133,743,397,819,387,833,27,699,301,787,114,637,63,680,29,661,115,635,58,536,72,554,32,681,323,789,65,720,66,572,79,747,81,567,151,626,77,543,38,529,95,653,5,691,30,530,387,837,127,769,5,647,158,768,83,714,400,836,5,683,39,715,103,838,92,719,472,835,106,834,371,799,23,563,213,920,138,788,144,619,72,570,145,677,399,814,377,823,39,699,69,645,84,760,223,929,305,758,43,526,55,565,104,772,71,568,271,820,49,717,21,555,44,659,125,658,4,698,38,688,78,630,21,559,136,795,75,721,130,634,344,772,73,742,58,572,0,559,110,656,62,678,46,805,312,912,61,729,322,788,16,712,55,549,101,656,298,798,4,644,104,762,396,832,42,665,135,812,125,781,90,575,75,737,53,505,45,730,136,787,132,784,44,657,12,574,90,728,128,750,6,635,71,758,44,680,77,636,56,618,67,722,83,716,18,571,363,820,409,821,14,688,59,731,94,716,20,546,54,622,128,654,12,688,129,745,81,622,66,520,16,678,344,766,64,567,39,677,57,614,24,709,59,732,137,803,33,526,119,640,58,557,117,636,389,827,390,840,69,540,51,501,377,825,74,635,312,796,136,742,71,728,38,728,116,642,114,633,145,770,401,834,327,762,323,757,22,564,100,710,75,733,46,666,123,663,53,687,372,802,52,658,45,672,29,552,32,522,327,756,55,742,84,561,146,626,28,679,35,721,20,667,91,646,55,547,26,525,117,708,305,797,128,776,3,566,88,599,67,565,70,544,297,780],"crys_r":[726,841,759,798,748,857,466,832,789,813,695,794,766,831,727,868,805,890,728,848,692,849,437,861,765,891,770,811,791,864,759,861,654,840,776,732,426,847,733,853,779,835,433,824,666,838,741,855,771,726,736,813,772,741,768,873,833,786,771,885,810,759,399,870,732,846,378,863,775,816,459,836,678,859,373,858,800,854,671,841,756,735,728,841,784,829,690,769,413,858,743,888,753,837,795,821,811,755,762,748,659,838,801,879,782,829,677,799,394,838,712,790,412,866,803,844,782,705,422,845,807,850,743,811,396,871,694,772,734,858,735,836,826,793,815,746,828,787,687,777,760,833,447,820,768,886,736,849,698,844,742,816,751,819,779,824,768,725,720,826,806,855,770,812,720,850,800,807,765,869,831,795,781,854,798,720,783,725,753,737,755,822,711,793,820,908,316,901,771,865,783,848,805,862,780,710,685,864,763,798,750,812,689,782,787,831,756,857,792,701,440,918,368,886,784,724,738,873,704,778,786,817,432,819,210,881,424,855,748,792,829,793,796,878,730,857,761,828,433,854,725,860,723,877,772,730,450,837,423,854,332,898,778,709,771,824,779,727,722,846,765,830,777,819,763,732,684,846,691,848,679,782,691,782,771,718,735,892,764,729,722,825,779,725,716,864,828,784,765,867,823,871,374,876,774,715,812,734,751,748,815,793,760,746,664,854,707,787,732,842,775,806,664,840,717,834,776,884,775,814,434,848,778,878,751,886,678,877,734,826,780,745,338,919,755,850,779,832,725,833,818,747,694,799,677,806,754,826,804,891,759,826,711,785,796,860,743,864,652,853,769,825,759,869,684,806,716,895,765,890,398,840,402,853,732,853,779,717,338,889,813,845,806,850,808,862,408,865,273,858,785,830,748,860,694,800,397,840,741,754,731,862,670,845,767,728,794,818,759,818,726,863,465,838,781,844,709,825,823,798,796,867,737,891,721,789,800,860,693,774,830,788,834,794,652,837,715,833,664,851,801,855,702,796,662,836,708,857,436,806,787,814,760,858,797,882,799,862,834,781,724,840,792,817,758,871,433,812,358,892,543,783,749,858,688,851,720,857,703,780,764,870,677,791,765,848,818,795,775,801,774,731,741,766,786,717,808,867,759,835,708,854,677,802,780,856,435,808,760,837,704,784,758,869,788,815,766,801,763,736],"crys_bg":[1364,573,761,210,1363,617,884,200,1061,777,200,569,1083,744,1010,578,188,363,1325,287,305,413,440,779,1517,369,315,618,495,748,755,214,1073,760,1172,152,905,280,926,230,394,45,1504,337,152,290,1484,382,1281,298,1311,286,198,372,1094,756,952,189,569,780,174,347,739,407,1367,594,916,226,1051,759,161,567,1367,573,906,277,931,192,449,511,757,405,746,210,1297,89,1050,762,898,328,1335,266,312,415,1528,356,1076,767,1024,178,1179,62,112,334,781,225,1371,588,398,59,1495,570,393,67,124,329,1306,281,1033,777,214,554,163,540,1055,770,759,194,432,787,922,230,1505,371,962,188,172,347,1029,163,1320,270,1335,280,1082,738,211,549,1536,556,628,44,195,550,1026,779,1512,359,902,197,169,349,1172,151,1498,579,921,192,1186,56,185,565,911,193,1553,338,1504,349,950,197,210,554,492,754,925,235,1056,775,139,329,293,402,1533,361,1270,289,765,398,1253,61,1003,778,1324,264,1527,367,739,418,1548,320,1350,275,125,336,1175,41,404,780,294,407,1142,386,535,772,280,402,767,227,1042,755,876,304,772,212,142,559,306,415,1497,571,1025,773,1292,92,858,328,1115,746,1289,285,1527,566,773,277,172,351,899,316,467,827,883,311,293,406,1052,749,1289,121,1074,769,193,361,178,330,1013,581,1317,275,165,570,1114,746,161,565,849,340,436,795,148,297,938,193,166,565,1516,361,1284,286,1117,737,1287,298,418,787,920,192,1195,282,1350,619,762,398,1523,568,855,330,442,812,881,197,159,350,1079,758,961,154,927,229,539,822,1005,571,112,319,939,190,873,303,1173,387,1288,297,1292,94,901,195,197,365,1030,181,1293,66,1094,751,1012,591,1508,359,1282,297,106,332,1089,754,1292,91,886,318,866,197,517,811,1363,581,1379,617,918,187,152,292,921,197,1016,582,780,225,1026,173,1036,758,1511,581,734,213,1081,730,933,193,432,786]};
+  const FXP = {"crys_l":[128,698,17,679,136,623,17,660,47,647,319,790,147,677,20,694,147,619,76,737,315,776,380,827,142,774,2,556,106,754,129,781,293,888,60,527,375,822,52,508,119,754,352,863,39,696,306,787,356,808,73,537,39,692,126,635,59,546,56,534,309,883,16,680,103,648,325,748,114,648,47,517,45,657,66,542,145,804,76,637,20,655,381,826,99,656,91,735,82,754,37,522,15,570,317,884,26,688,52,717,64,514,71,730,96,657,22,681,101,764,96,750,32,690,392,833,17,678,367,811,25,554,97,717,5,681,39,523,73,568,52,735,0,695,6,637,32,687,39,535,72,731,149,771,78,731,69,544,25,708,16,561,3,653,79,721,84,734,53,635,34,529,318,778,59,743,373,823,79,692,72,758,24,572,39,519,133,743,397,819,387,833,27,699,301,787,114,637,63,680,29,661,115,635,58,536,72,554,32,681,323,789,65,720,66,572,79,747,81,567,151,626,77,543,38,529,95,653,5,691,30,530,387,837,127,769,5,647,158,768,83,714,400,836,5,683,39,715,103,838,92,719,472,835,106,834,371,799,23,563,213,920,138,788,144,619,72,570,145,677,399,814,377,823,39,699,69,645,84,760,223,929,305,758,43,526,55,565,104,772,71,568,271,820,49,717,21,555,44,659,125,658,4,698,38,688,78,630,21,559,136,795,75,721,130,634,344,772,73,742,58,572,0,559,110,656,62,678,46,805,312,912,61,729,322,788,16,712,55,549,101,656,298,798,4,644,104,762,396,832,42,665,135,812,125,781,90,575,75,737,53,505,45,730,136,787,132,784,44,657,12,574,90,728,128,750,6,635,71,758,44,680,77,636,56,618,67,722,83,716,18,571,363,820,409,821,14,688,59,731,94,716,20,546,54,622,128,654,12,688,129,745,81,622,66,520,16,678,344,766,64,567,39,677,57,614,24,709,59,732,137,803,33,526,119,640,58,557,117,636,389,827,390,840,69,540,51,501,377,825,74,635,312,796,136,742,71,728,38,728,116,642,114,633,145,770,401,834,327,762,323,757,22,564,100,710,75,733,46,666,123,663,53,687,372,802,52,658,45,672,29,552,32,522,327,756,55,742,84,561,146,626,28,679,35,721,20,667,91,646,55,547,26,525,117,708,305,797,128,776,3,566,88,599,67,565,70,544,297,780],"crys_r":[726,841,759,798,748,857,466,832,789,813,695,794,766,831,727,868,805,890,728,848,692,849,437,861,765,891,770,811,791,864,759,861,654,840,776,732,426,847,733,853,779,835,433,824,666,838,741,855,771,726,736,813,772,741,768,873,833,786,771,885,810,759,399,870,732,846,378,863,775,816,459,836,678,859,373,858,800,854,671,841,756,735,728,841,784,829,690,769,413,858,743,888,753,837,795,821,811,755,762,748,659,838,801,879,782,829,677,799,394,838,712,790,412,866,803,844,782,705,422,845,807,850,743,811,396,871,694,772,734,858,735,836,826,793,815,746,828,787,687,777,760,833,447,820,768,886,736,849,698,844,742,816,751,819,779,824,768,725,720,826,806,855,770,812,720,850,800,807,765,869,831,795,781,854,798,720,783,725,753,737,755,822,711,793,820,908,316,901,771,865,783,848,805,862,780,710,685,864,763,798,750,812,689,782,787,831,756,857,792,701,440,918,368,886,784,724,738,873,704,778,786,817,432,819,210,881,424,855,748,792,829,793,796,878,730,857,761,828,433,854,725,860,723,877,772,730,450,837,423,854,332,898,778,709,771,824,779,727,722,846,765,830,777,819,763,732,684,846,691,848,679,782,691,782,771,718,735,892,764,729,722,825,779,725,716,864,828,784,765,867,823,871,374,876,774,715,812,734,751,748,815,793,760,746,664,854,707,787,732,842,775,806,664,840,717,834,776,884,775,814,434,848,778,878,751,886,678,877,734,826,780,745,338,919,755,850,779,832,725,833,818,747,694,799,677,806,754,826,804,891,759,826,711,785,796,860,743,864,652,853,769,825,759,869,684,806,716,895,765,890,398,840,402,853,732,853,779,717,338,889,813,845,806,850,808,862,408,865,273,858,785,830,748,860,694,800,397,840,741,754,731,862,670,845,767,728,794,818,759,818,726,863,465,838,781,844,709,825,823,798,796,867,737,891,721,789,800,860,693,774,830,788,834,794,652,837,715,833,664,851,801,855,702,796,662,836,708,857,436,806,787,814,760,858,797,882,799,862,834,781,724,840,792,817,758,871,433,812,358,892,543,783,749,858,688,851,720,857,703,780,764,870,677,791,765,848,818,795,775,801,774,731,741,766,786,717,808,867,759,835,708,854,677,802,780,856,435,808,760,837,704,784,758,869,788,815,766,801,763,736],"crys_p":[717,1552,63,1468,88,1515,25,1349,52,1420,730,1526,887,1557,115,1527,919,449,105,1445,68,1338,11,1399,30,1216,907,1600,880,1571,844,1565,710,72,915,1541,67,1348,254,62,924,437,872,1593,734,1506,11,1439,926,1476,859,1557,921,1528,90,1485,900,1519,80,1469,844,1516,32,1481,122,1502,103,1454,116,1426,45,1236,175,1517,683,1600,84,1419,746,1491,920,1508,906,1556,49,1432,18,1234,79,1490,809,1563,4,435,379,40,887,1515,880,1525,89,1514,865,1557,175,1489,188,1495,94,1413,86,1495,7,1395,858,1603,754,1520,730,70,248,1549,851,1573,29,1410,117,1534,927,1603,71,1441,587,37,412,25,856,1563,847,1551,909,1553,113,1414,75,1477,34,1453,97,1404,831,1505,925,1524,921,460,901,1588,742,1532,85,1482,103,1493,20,443,50,1449,830,1511,730,1523,14,1438,912,459,105,1510,859,1550,723,1538,742,1523,703,1551,929,1519,411,22,928,446,92,1409,41,1326,756,1517,90,1493,64,1444,894,1510,66,1470,86,1468,837,1591,848,1593,898,1580,98,1502,905,1591,87,1513,855,1581,887,1577,845,1564,692,67,381,32,25,1420,913,1522,938,433,852,1536,8,1401,871,1566,22,1356,35,1241,106,1447,885,1493,732,1545,65,1487,21,1355,855,1559,898,1570,16,1229,884,1586,898,1527,914,1506,714,1518,52,1319,691,66,77,1490,838,1553,80,1468,701,1546,828,1508,897,1510,17,1445,932,1476,235,77,939,1567,708,74,28,1233,66,1331,82,1469,734,1515,703,1565,895,1597,915,1532,862,1530,924,1593,930,1583,254,1554,71,1452,41,1432,906,1548,928,437,60,1332,903,1444,88,1415,105,1504,81,1516,97,1514,62,1400],"crys_bg":[1364,573,761,210,1363,617,884,200,1061,777,200,569,1083,744,1010,578,188,363,1325,287,305,413,440,779,1517,369,315,618,495,748,755,214,1073,760,1172,152,905,280,926,230,394,45,1504,337,152,290,1484,382,1281,298,1311,286,198,372,1094,756,952,189,569,780,174,347,739,407,1367,594,916,226,1051,759,161,567,1367,573,906,277,931,192,449,511,757,405,746,210,1297,89,1050,762,898,328,1335,266,312,415,1528,356,1076,767,1024,178,1179,62,112,334,781,225,1371,588,398,59,1495,570,393,67,124,329,1306,281,1033,777,214,554,163,540,1055,770,759,194,432,787,922,230,1505,371,962,188,172,347,1029,163,1320,270,1335,280,1082,738,211,549,1536,556,628,44,195,550,1026,779,1512,359,902,197,169,349,1172,151,1498,579,921,192,1186,56,185,565,911,193,1553,338,1504,349,950,197,210,554,492,754,925,235,1056,775,139,329,293,402,1533,361,1270,289,765,398,1253,61,1003,778,1324,264,1527,367,739,418,1548,320,1350,275,125,336,1175,41,404,780,294,407,1142,386,535,772,280,402,767,227,1042,755,876,304,772,212,142,559,306,415,1497,571,1025,773,1292,92,858,328,1115,746,1289,285,1527,566,773,277,172,351,899,316,467,827,883,311,293,406,1052,749,1289,121,1074,769,193,361,178,330,1013,581,1317,275,165,570,1114,746,161,565,849,340,436,795,148,297,938,193,166,565,1516,361,1284,286,1117,737,1287,298,418,787,920,192,1195,282,1350,619,762,398,1523,568,855,330,442,812,881,197,159,350,1079,758,961,154,927,229,539,822,1005,571,112,319,939,190,873,303,1173,387,1288,297,1292,94,901,195,197,365,1030,181,1293,66,1094,751,1012,591,1508,359,1282,297,106,332,1089,754,1292,91,886,318,866,197,517,811,1363,581,1379,617,918,187,152,292,921,197,1016,582,780,225,1026,173,1036,758,1511,581,734,213,1081,730,933,193,432,786]};
   const star = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     const core = g.createRadialGradient(32, 32, 0, 32, 32, 14); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(0.3, 'rgba(255,215,245,.6)'); core.addColorStop(1, 'rgba(255,120,220,0)');
     g.fillStyle = core; g.fillRect(0, 0, 64, 64);
@@ -215,19 +268,21 @@
   // where a point of the frame or the cavern is on screen right now
   function toScreen(src, x, y) {
     if (src === 'chest') return [chestX + x * chestS, chestY + y * chestS, chestS * 1.6];
+    if (src === 'p' || src === 'pk') return [L.pl + x * L.ps + px * 16, L.pt + (src === 'p' ? pY(y) : y) * L.ps + py * 4, L.ps * 1.6];   // pk: the key's rows, above the lengthened part
     if (src === 'bg') { const { sb, bx, by } = L, { cx, cy, z, ox, oy } = view; return [cx + (bx - cx) * z + ox + x * sb * z, cy + (by - cy) * z + oy + y * sb * z, sb * z]; }
     const fs = L.fs, yy = y >= SH_A ? y + L.n * SH_P : y, top = L.vh + 10 - L.fh * fs + py * 4;
     const sx = src === 'r' ? L.vw + OV - (HW - x) * fs : -OV + x * fs;
     return [sx + px * 16, top + yy * fs, fs];
   }
-  const WANT = { crys_l: 9, crys_r: 9, crys_bg: 12, key: 1, gold: 3 };
+  const WANT = { crys_l: 9, crys_r: 9, crys_p: 14, crys_bg: 12, key: 1, gold: 3 };
+  const offMode = k => L.port ? (k === 'crys_l' || k === 'crys_r') : k === 'crys_p';   // glints that belong to the other archway
   const glints = [], sparks = [];
   const SPR_W = { keyHang: 101, keyTilt: 467, keySide: 494 };
   if (q.has('debug')) window.__fx = { glints, sparks, toScreen };
   let nextBurst = 1.5;
   function spawnGlint(key, t) {
     if (key === 'key') { if (!keyState.home || Math.random() > 0.05) return;        // now and then the gem on the hanging key catches the light
-      glints.push({ key, src: 'l', x: KP.gem[0], y: KP.gem[1], born: t, life: 0.9, size: 26, rot: 0 }); return; }
+      glints.push({ key, src: K.src, x: K.gem[0], y: K.gem[1], born: t, life: 0.9, size: 26, rot: 0 }); return; }
     if (key === 'gold') { if (!keyState.open) return;                                  // the treasure glitters once the lid is up
       glints.push({ key, src: 'chest', x: 110 + Math.random() * 540, y: 150 + Math.random() * 90, born: t, life: 0.5 + Math.random() * 0.8, size: 26 * (0.6 + Math.random() * 0.7), rot: (Math.random() - 0.5) * 0.5 }); return; }
     const pts = FXP[key], i = (Math.random() * pts.length / 2 | 0) * 2, src = key.split('_')[1];
@@ -247,11 +302,11 @@
     if (sparksC.width !== Math.round(w * dpr)) { sparksC.width = Math.round(w * dpr); sparksC.height = Math.round(h * dpr); }
     sc.setTransform(dpr, 0, 0, dpr, 0, 0); sc.clearRect(0, 0, w, h);
     if (reduce) return;
-    for (const k in WANT) { const have = glints.filter(g => g.key === k).length; if (have < WANT[k] && Math.random() < 0.08) spawnGlint(k, t); }
+    for (const k in WANT) { if (offMode(k)) continue; const have = glints.filter(g => g.key === k).length; if (have < WANT[k] && Math.random() < 0.08) spawnGlint(k, t); }
     sc.globalCompositeOperation = 'lighter';
     for (let i = glints.length - 1; i >= 0; i--) {
       const g = glints[i], age = (t - g.born) / g.life;
-      if (age >= 1 || age < 0) { glints.splice(i, 1); continue; }
+      if (age >= 1 || age < 0 || (L.port ? g.src === 'l' || g.src === 'r' : g.src === 'p')) { glints.splice(i, 1); continue; }
       const [x, y, sc_] = toScreen(g.src, g.x, g.y), env = Math.pow(Math.sin(Math.PI * age), 2);
       const s = g.size * Math.max(0.5, Math.min(1.2, sc_)) * (0.5 + 0.5 * env);
       sc.globalAlpha = Math.min(1, env * 1.2);
@@ -297,7 +352,7 @@
   const hole = () => [chestX + CH.hole[0] * chestS, chestY + CH.hole[1] * chestS];
   const ksz = () => KEY_SIZE * chestS;                                  // screen px per key-picture px, in the hand
   function pillarPose() {
-    const [gx, gy] = toScreen('l', KP.gem[0], KP.gem[1]), [tx_, ty_] = toScreen('l', KP.tip[0], KP.tip[1]);
+    const [gx, gy] = toScreen(K.src, K.gem[0], K.gem[1]), [tx_, ty_] = toScreen(K.src, K.tip[0], K.tip[1]);
     return { x: gx, y: gy, a: Math.atan2(ty_ - gy, tx_ - gx), l: Math.hypot(tx_ - gx, ty_ - gy), hang: 1, tilt: 0, side: 0, ins: 0, sy: 1, o: 1 };
   }
   function lockPose(ins, turn = 0) {   // turn: radians the key has turned in the lock, about the keyhole
@@ -546,7 +601,7 @@
     chestX = L.vw / 2 - CH.w / 2 * chestS + px * 16; chestY = L.cbase - CH.base * chestS + py * 4;
     chestEl.style.transform = `translate3d(${chestX.toFixed(2)}px, ${chestY.toFixed(2)}px, 0) scale(${chestS.toFixed(5)})`;
     if (keyState.home && !keyState.open) {   // the hit area follows the key on the pillar; never smaller than a fingertip
-      const [x0, y0] = toScreen('l', KP.x, KP.y), [x1, y1] = toScreen('l', KP.x + KP.w, KP.y + KP.h), w = Math.max(44, x1 - x0), h = Math.max(56, y1 - y0);
+      const [x0, y0] = toScreen(K.src, K.x, K.y), [x1, y1] = toScreen(K.src, K.x + K.w, K.y + K.h), w = Math.max(44, x1 - x0), h = Math.max(56, y1 - y0);
       kHit.style.transform = `translate3d(${((x0 + x1) / 2 - w / 2).toFixed(1)}px, ${((y0 + y1) / 2 - h / 2).toFixed(1)}px, 0)`; kHit.style.width = w + 'px'; kHit.style.height = h + 'px';
     }
   }
@@ -584,7 +639,7 @@
   const fonts = document.fonts && document.fonts.load
     ? Promise.race([Promise.all(['400 1em "Cormorant Garamond"', '400 1em Inter'].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 3000))])
     : Promise.resolve();
-  Promise.all([...Object.values(A).map(i => i.decode().catch(() => {})), fonts]).then(() => {
+  Promise.all([...Object.values(A).map(i => i.decode().catch(() => {})), loadSet(wantPort() ? 'port' : 'land'), fonts]).then(() => {
     ready = true; layout(); kHit.hidden = false;
     document.documentElement.classList.add('ready');
     last = performance.now(); requestAnimationFrame(frame);

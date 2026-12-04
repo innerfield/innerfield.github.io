@@ -50,6 +50,7 @@ html.dragging, html.dragging * { cursor: grabbing !important; }
 #steps { position: fixed; right: max(clamp(16px, 4vw, 48px), env(safe-area-inset-right, 0px)); bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   opacity: 0; transition: opacity 1.2s ease 1s; }
 .ready #steps { opacity: 1; }
+.port #steps { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }   /* upright phones: lower, to leave the floor to the chest */
 .step { display: inline-flex; gap: 10px; align-items: center; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink);
   font: inherit; font-size: 12px; letter-spacing: .08em; white-space: nowrap; text-decoration: none; cursor: pointer;
   background: rgba(14,8,20,.42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: background .3s, border-color .3s; }
