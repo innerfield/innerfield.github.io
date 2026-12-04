@@ -151,6 +151,7 @@
 .lb-slot[data-rarity="artifact"] { --rc: #2fe0b4; --rbg: #0e3b36; }   /* the tier for real projects */
 .lb-slot[data-rarity="epic"] { --rc: #b43ce0; --rbg: #3c1650; }
 .lb-slot[data-rarity="rare"] { --rc: #2f7ae0; --rbg: #13284a; }
+.lb-slot[data-rarity="uncommon"] { --rc: #4fc24a; --rbg: #173a1c; }
 .lb-slot[data-rarity="common"] { --rc: #8a8784; --rbg: #2a2a2c; }
 .lb-slot[data-rarity="empty"] { --rc: #4a3c3a; --rbg: #241c1f; cursor: default; }
 .lb-slot[data-rarity="empty"]::after {   /* a faint compass star */
@@ -194,6 +195,7 @@
 .lb-rarity[data-r="artifact"] { background: linear-gradient(180deg, #a8ffe6, #1f9c80); } .lb-rarity[data-r="artifact"] span { color: #c9fff0; background: linear-gradient(180deg, #14564a, #0a2f29); }
 .lb-rarity[data-r="epic"] { background: linear-gradient(180deg, #e7a4ff, #8a2bb0); } .lb-rarity[data-r="epic"] span { color: #f1c8ff; background: linear-gradient(180deg, #4a1a5e, #2c0c3a); }
 .lb-rarity[data-r="rare"] { background: linear-gradient(180deg, #9cc6ff, #2d64c0); } .lb-rarity[data-r="rare"] span { color: #c9e0ff; background: linear-gradient(180deg, #16305a, #0c1a35); }
+.lb-rarity[data-r="uncommon"] { background: linear-gradient(180deg, #b6f5a6, #2f8f33); } .lb-rarity[data-r="uncommon"] span { color: #d2ffc8; background: linear-gradient(180deg, #1c4a1f, #0f2a12); }
 .lb-rarity[data-r="common"] { background: linear-gradient(180deg, #ddd, #777); } .lb-rarity[data-r="common"] span { color: #eee; background: linear-gradient(180deg, #3a3a3c, #232325); }
 .lb-dtype { color: var(--ink); font-size: calc(30 * var(--u)); }
 .lb-rule { position: relative; height: calc(14 * var(--u)); margin: calc(12 * var(--u)) 0; }
@@ -290,7 +292,8 @@
 
 /* ---------- the overlay that holds a dialog ---------- */
 .lb-overlay {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: 12px;
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
   background: radial-gradient(ellipse at 50% 55%, rgba(10, 4, 14, .35), rgba(6, 2, 8, .78));
   opacity: 0; transition: opacity .35s ease;
 }
@@ -299,8 +302,20 @@
 .lb-overlay.on .lb { transform: none; opacity: 1; }
 
 /* narrow screens: the detail panel goes under the slots */
+/* The stacked dialog is tuned for recent iPhones held upright (390 to 440 px wide, about 660 px tall with Safari's bars
+   showing): it is kept narrow and short so it can be drawn large, which is what makes its text readable there.
+   A set width, so its shape never depends on the window. */
+.lb.stack { width: calc(790 * var(--u)); }
+.lb.stack .lb-tray { --cols: 7; grid-template-columns: repeat(7, calc(87 * var(--u))); gap: calc(11 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); }
+.lb.stack .lb-slot:nth-child(n+15)[data-rarity="empty"] { display: none; }   /* two full rows of seven */
+.lb.stack .lb-slot { border-radius: calc(12 * var(--u)); }
+.lb.stack .lb-slot .n { font-size: calc(24 * var(--u)); right: calc(8 * var(--u)); bottom: calc(3 * var(--u)); }
+.lb.stack .lb-foot { flex-wrap: nowrap; gap: calc(10 * var(--u)); padding-left: calc(6 * var(--u)); padding-right: calc(6 * var(--u)); }
+.lb.stack .lb-foot .grp { font-size: calc(27 * var(--u)); gap: calc(10 * var(--u)); }
+.lb.stack .lb-foot img { height: calc(36 * var(--u)); }
+.lb.stack .lb-foot .gold { margin-left: calc(6 * var(--u)); }
 .lb.stack .lb-body { grid-template-columns: 1fr; }
-.lb.stack .lb-detail { grid-column: 1; grid-row: auto; margin-left: 0; min-width: 0; width: auto; }
+.lb.stack .lb-detail { grid-column: 1; grid-row: auto; margin-left: 0; min-width: 0; width: auto; min-height: calc(546 * var(--u)); }   /* one height for every item, so the dialog never changes size */
 .lb.stack .lb-tray { justify-self: center; }
 @media (prefers-reduced-motion: reduce) { .lb-overlay .lb, .lb-overlay { transition: none; } .lb-btn:hover::after { animation: none; } }
 /* narrow screens: a long title would run into the close button, so the plaque is drawn a little smaller */
