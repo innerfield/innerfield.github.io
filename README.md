@@ -20,3 +20,13 @@ Assets:
 - `consulting/assets/`: scene images (lossy WebP; lossless masters are kept outside the repo), logos, and `og.jpg` for link previews.
 - "Back to Home" on the last stop links to `/` (the `HOME` constant in the script).
 - Useful URL options for testing: `#forge` / `#reliquary` to start at a stop, `?t=7&freeze` to pin scene time.
+
+## /projects
+
+`projects/index.html` is the projects page (served at innerfield.com/projects/): a gem mine seen through a carved archway, with a chest locked by a key hung on the left pillar. Taking the key to the chest opens it, and the loot screen ("Artificer's Cache") lists the projects with links to their sites, alongside some joke items. No build step.
+
+- `projects/mine.js`, `mine.css`: the scene (cavern, archway halves, falls, lights, chest, key and its glow).
+- `projects/loot.js`, `loot.css`: the loot dialog builder (`LootBox.open(spec)`), drawn from cut-out frame pieces at any size.
+- `projects/loot-content.js`: what the chest holds. Add a project by adding an item with `rarity: 'artifact'`, `bound: true` and `visit: { href }`, plus its icon in `projects/assets/loot/`.
+- `projects/assets/`: scene images and loot pieces (lossy WebP; lossless masters and the scripts that cut them are kept outside the repo).
+- "Back to Home" links to `/`.
