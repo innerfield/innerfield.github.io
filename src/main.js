@@ -40,18 +40,26 @@ const bgMat = new THREE.ShaderMaterial({
   depthWrite: false,
   depthTest: false,
   uniforms: {
-    uTime: { value: 0 }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector2() }, uHeadR: { value: 0.25 },
+    uTime: { value: 0 }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector2() }, uHeadR: { value: 0.25 }, uHeadY: { value: 0 },
     uFlash: { value: 0 }, uFlashPos: { value: new THREE.Vector2(0.4, 0.2) },
     uPulse: { value: 0 }, uRing: { value: new THREE.Vector2() }, // intro: breathing glow, and a ring of light (radius, strength)
+    // hovered links get a small copy of the head's backlight: centre (x, y), radius, strength; and colour
+    uLink0: { value: new THREE.Vector4() }, uLink1: { value: new THREE.Vector4() },
+    uLinkCol0: { value: new THREE.Color() }, uLinkCol1: { value: new THREE.Color() },
+    uLinkRot0: { value: 0 }, uLinkRot1: { value: 0 },
+    uLinkShape0: { value: new THREE.Vector3(1.25, 0.8, 1) }, uLinkShape1: { value: new THREE.Vector3(1.25, 0.8, 1) }, // ellipse x, y; glow fill
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
-    uniform float uTime, uAspect, uHeadR, uFlash, uPulse;
+    uniform float uTime, uAspect, uHeadR, uHeadY, uFlash, uPulse;
     uniform vec2 uRing;
     uniform vec2 uMouse, uFlashPos;
+    uniform vec4 uLink0, uLink1;
+    uniform vec3 uLinkCol0, uLinkCol1, uLinkShape0, uLinkShape1;
+    uniform float uLinkRot0, uLinkRot1;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p);
@@ -59,6 +67,24 @@ const bgMat = new THREE.ShaderMaterial({
       return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
     }
     float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+    // the head's backlight in miniature: a soft glow, shimmering rays and twinkling glints, behind a hovered link
+    vec3 linkLight(vec2 p, vec4 L, vec3 tint, vec3 shape, float rot, float t) {
+      if (L.w < 0.002) return vec3(0.0);
+      vec2 c = p - L.xy;
+      c = mat2(cos(rot), sin(rot), -sin(rot), cos(rot)) * c; // follow the object's tilt
+      vec2 e = c * shape.xy; // an ellipse fitted to the object's outline
+      float R = L.z, d = length(e);
+      vec3 col = tint * exp(-pow(max(d - R * 0.6, 0.0) / (R * 0.7), 1.4) * 2.6) * 0.22 * shape.z;
+      float ang = atan(e.y, e.x);
+      float rays = pow(noise(vec2(ang * 7.0, t * 0.5 + L.x * 9.0)), 3.0) * 0.8 + pow(noise(vec2(ang * 17.0 + 4.0, t * 1.1)), 6.0) * 1.4;
+      float fall = smoothstep(R * 0.6, R * 0.95, d) * exp(-(d - R) / (R * 0.55));
+      col += mix(tint, vec3(1.0), 0.25) * rays * fall * 0.22;
+      vec2 g = vec2(ang * 22.0, d / R * 9.0);
+      float cell = hash(floor(g) + L.xy * 50.0);
+      float tw = pow(max(0.0, sin(t * (1.5 + cell * 3.0) + cell * 40.0)), 24.0);
+      col += mix(tint, vec3(1.0), 0.5) * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * step(0.85, cell) * tw * fall * rays * 1.8;
+      return col * L.w;
+    }
     void main() {
       vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
       float t = uTime;
@@ -78,7 +104,7 @@ const bgMat = new THREE.ShaderMaterial({
         col += vec3(0.42, 0.72, 0.74) * uFlash * (lit * 0.7 + exp(-fd * 1.6) * 0.05);
       }
       // glow from behind the head, like a backlit eclipse
-      vec2 c = p - uMouse * 0.03;
+      vec2 c = p - uMouse * 0.03 - vec2(0.0, uHeadY);
       float d = length(c * vec2(1.0, 0.85));
       float R = uHeadR;
       col += teal * exp(-pow(max(d - R * 0.7, 0.0) / (R * 0.7), 1.4) * 2.6) * 0.3;
@@ -95,6 +121,7 @@ const bgMat = new THREE.ShaderMaterial({
       float cell = hash(floor(g));
       float tw = pow(max(0.0, sin(t * (1.5 + cell * 3.0) + cell * 40.0)), 24.0);
       col += hiTeal * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * step(0.9, cell) * tw * fall * rays * 1.6;
+      col += linkLight(p, uLink0, uLinkCol0, uLinkShape0, uLinkRot0, t) + linkLight(p, uLink1, uLinkCol1, uLinkShape1, uLinkRot1, t);
       // vignette + grain
       col *= smoothstep(1.25, 0.25, length(p * vec2(0.85, 1.0)));
       col += (hash(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.012;
@@ -470,6 +497,414 @@ function updateGlints(t) {
   glintMat.uniforms.uTime.value = t;
 }
 
+// ---------- Links: Projects (a crystal cluster) and Consulting (a column) ----------
+// Each is the generated image, raised into relief by a depth map baked from its 3D model, and lit like the head.
+// The real <a> elements sit over them (positioned every frame), so they work with a keyboard and screen readers.
+const LINK_DEFS = [
+  { id: 'projects', relief: 0.57, h: 1.75,
+    tint: new THREE.Color(1.0, 0.25, 0.85), sparkles: 26, sparkleCol: new THREE.Color(1.0, 0.75, 0.97), sat: 0.85, light: 1.2, frags: 110, wireGain: 1, cells: 34, band: 0.85 },
+  { id: 'consulting', relief: 0.17, h: 2.05,
+    tint: new THREE.Color(1.0, 0.78, 0.45), sparkles: 8, sparkleCol: new THREE.Color(1.0, 0.9, 0.7), sat: 0.6, light: 1.15, lightCol: new THREE.Color(1.0, 0.88, 0.62), lightShape: [2.0, 0.85, 0.5], frags: 50, wireGain: 0.6, cells: 30, band: 0.85, hex: true }, // its outline breaks into hexagons rather than squares
+];
+const links = [];
+const linkMat = (colorTex, depthTex, edgeTex, def, aspect) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: {
+    uColor: { value: colorTex }, uDepth: { value: depthTex }, uRelief: { value: def.relief * def.h },
+    uTexel: { value: new THREE.Vector2(1 / depthTex.image.width, 1 / depthTex.image.height) },
+    uSize: { value: new THREE.Vector2() }, uRot: { value: new THREE.Matrix3() },
+    uHover: { value: 0 }, uShow: { value: 0 }, uSat: { value: def.sat }, uTint: { value: def.tint }, uFlash: { value: 0 },
+    uEdge: { value: edgeTex }, uCells: { value: new THREE.Vector2(Math.round(def.cells * aspect), def.cells) }, uBand: { value: def.band }, uMode: { value: def.hex ? 1 : 0 }, uTime: { value: 0 },
+    uScan: { value: 1.2 }, uDir: { value: 1 }, // dematerialising: solid below this height (0..1), gone above it; uDir -1 flips it
+  },
+  vertexShader: /* glsl */ `
+    uniform sampler2D uDepth;
+    uniform float uRelief;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec3 p = position + vec3(0.0, 0.0, texture2D(uDepth, uv).r * uRelief);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D uColor, uDepth, uEdge;
+    uniform vec2 uTexel, uSize, uCells;
+    uniform float uRelief, uHover, uShow, uSat, uFlash, uTime, uScan, uDir, uBand, uMode;
+    uniform vec3 uTint;
+    uniform mat3 uRot;
+    varying vec2 vUv;
+    float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main() {
+      vec4 c = texture2D(uColor, vUv);
+      if (c.a < 0.5) discard;
+      // the outline breaks up into blocks, like the top and bottom of the head; each block comes and goes on its own
+      vec2 cell = floor(vUv * uCells);
+      if (uMode < 0.5) {
+        float edge = 1.0 - smoothstep(0.0, uBand, texture2D(uEdge, (cell + 0.5) / uCells).b);
+        float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(cell + 5.0)) + h21(cell + 9.0) * 6.283);
+        if (mix(h21(cell + 17.0), hv, 0.65) < edge * 0.8 * (1.0 - uHover)) discard; // selected: whole again, every block back in place
+        c.rgb *= 1.0 - 0.3 * edge * (1.0 - uHover);
+      } else {
+        // hexagons: the same coming and going, on a honeycomb that suits the column's curves better than squares
+        vec2 p = vUv * uCells;
+        vec2 r = vec2(1.0, 1.732), hh = r * 0.5;
+        vec2 ga = mod(p, r) - hh, gb = mod(p - hh, r) - hh;
+        vec2 gv = dot(ga, ga) < dot(gb, gb) ? ga : gb;
+        vec2 hc = p - gv; // the hexagon's centre
+        vec2 huv = hc / uCells;
+        float edge = 1.0 - smoothstep(0.0, uBand, texture2D(uEdge, huv).b);
+        float hv = 0.5 + 0.5 * sin(uTime * (0.25 + 0.5 * h21(hc + 5.0)) + h21(hc + 9.0) * 6.283);
+        if (mix(h21(hc + 17.0), hv, 0.65) < edge * 0.8 * (1.0 - uHover)) discard;
+        // a fine dark seam between neighbouring hexagons near the edge makes the honeycomb read
+        vec2 aq = abs(gv);
+        float hd = max(aq.x, dot(aq, vec2(0.5, 0.866)));
+        c.rgb *= 1.0 - (0.3 * edge + 0.35 * edge * smoothstep(0.42, 0.5, hd)) * (1.0 - uHover);
+        cell = floor(huv * uCells);
+      }
+      // the dematerialise line: a ragged row of blocks, lit in the object's colour just below it
+      float yy = (cell.y + 0.5) / uCells.y;
+      float above = (uDir > 0.0 ? yy : 1.0 - yy) + (h21(cell + 31.0) - 0.5) * 0.07 - uScan;
+      if (above > 0.0) discard;
+      float seam = smoothstep(-0.07, 0.0, above) * step(uScan, 1.05);
+      float dx = texture2D(uDepth, vUv + vec2(uTexel.x, 0.0)).r - texture2D(uDepth, vUv - vec2(uTexel.x, 0.0)).r;
+      float dy = texture2D(uDepth, vUv + vec2(0.0, uTexel.y)).r - texture2D(uDepth, vUv - vec2(0.0, uTexel.y)).r;
+      vec3 n = normalize(uRot * normalize(vec3(-dx * uRelief / (uSize.x * uTexel.x * 2.0), -dy * uRelief / (uSize.y * uTexel.y * 2.0), 1.0)));
+      float lambert = clamp(dot(n, normalize(vec3(-0.35, 0.45, 0.85))), 0.0, 1.0);
+      float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
+      vec3 col = c.rgb * (0.5 + 0.5 * lambert);
+      // at rest a little muted, so the head stays the focus; on hover the colour comes up and the edges catch its light
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, mix(uSat, 1.0, uHover)) * (0.62 + 0.28 * uHover);
+      col += uTint * rim * (0.08 + 0.3 * uHover) + vec3(0.6, 0.85, 0.88) * (rim * 0.55 + 0.03) * uFlash;
+      col += uTint * seam * 0.6;
+      gl_FragColor = vec4(col, uShow);
+      #include <colorspace_fragment>
+    }`,
+});
+// sparkles: four-pointed stars that flare and fade at random points on the object, more of them on hover
+const sparkleMat = (col) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uHover: { value: 0 }, uShow: { value: 0 }, uCol: { value: col } },
+  vertexShader: /* glsl */ `
+    attribute float aSeed;
+    uniform float uScale, uTime, uHover;
+    varying float vAmt, vSeed;
+    void main() {
+      vSeed = aSeed;
+      // each one flares briefly on its own beat; hovering makes them come more often
+      float ph = fract(uTime * (0.08 + 0.1 * aSeed) * (1.0 + 2.0 * uHover) + aSeed * 7.31);
+      vAmt = smoothstep(0.0, 0.08, ph) * smoothstep(0.3, 0.08, ph);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = uScale * (0.5 + 0.7 * aSeed) * vAmt / -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float uTime, uShow;
+    uniform vec3 uCol;
+    varying float vAmt, vSeed;
+    void main() {
+      vec2 q = gl_PointCoord - 0.5;
+      float rot = vSeed * 6.28 + uTime * 0.4;
+      vec2 r = mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * q;
+      float core = exp(-dot(q, q) * 160.0);
+      float star = exp(-abs(r.x) * 90.0) * exp(-abs(r.y) * 7.0) + exp(-abs(r.y) * 90.0) * exp(-abs(r.x) * 7.0);
+      float a = (core * 1.4 + star * 0.9) * vAmt * uShow;
+      gl_FragColor = vec4(mix(uCol, vec3(1.0), core) * a, a);
+    }`,
+});
+// the wireframe the objects dematerialise into: a clean low-poly model of the object, edges and vertex dots like a modelling program, glowing in the object's colour, shown above
+// the dematerialise line (in the model's own height, before it spins)
+const wireMat = (tint, dots) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uCol: { value: tint.clone().lerp(new THREE.Color(1, 1, 1), dots ? 0.7 : 0.35) }, uWire: { value: 0 }, uScan: { value: 1.2 }, uDir: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 } },
+  vertexShader: /* glsl */ `
+    attribute float aY; // 0 at the bottom of the model, 1 at the top
+    uniform float uPx;
+    varying float vY;
+    void main() { vY = aY; gl_PointSize = 2.5 * uPx; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform vec3 uCol;
+    uniform float uWire, uScan, uDir, uTime;
+    varying float vY;
+    void main() {
+      float d = (uDir > 0.0 ? vY : 1.0 - vY) - uScan;
+      float a = smoothstep(-0.03, 0.02, d) * (0.5 + 1.4 * exp(-d * d / 0.002)); // brightest right at the line
+      a *= 0.85 + 0.15 * sin(vY * 140.0 - uTime * 3.0); // faint travelling scanlines
+      gl_FragColor = vec4(uCol * a * uWire, 1.0);
+    }`,
+});
+// fragments: small square chips that flake off the outline and drift out into space, fading as they go
+const fragMat = (hex) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  defines: hex ? { HEX: 1 } : {},
+  uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uHover: { value: 0 }, uShow: { value: 0 }, uReach: { value: 0.4 }, uBurst: { value: 0 } },
+  vertexShader: /* glsl */ `
+    attribute vec3 aDir, aCol;
+    attribute vec2 aSeed; // x: phase, y: size
+    uniform float uScale, uTime, uHover, uReach, uBurst;
+    varying vec3 vCol;
+    varying float vA;
+    void main() {
+      float ph = fract(uTime * (0.05 + 0.06 * aSeed.y) + aSeed.x);
+      vec3 p = position + aDir * ph * uReach * (1.0 + 0.6 * uHover + 1.5 * uBurst) + vec3(0.0, 0.0, ph * 0.12);
+      vA = smoothstep(0.0, 0.08, ph) * pow(1.0 - ph, 1.6) * (0.7 + 0.8 * uBurst);
+      vCol = aCol;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = uScale * (0.45 + 0.55 * aSeed.y) * (1.0 - 0.4 * ph) / -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float uHover, uShow;
+    varying vec3 vCol;
+    varying float vA;
+    void main() {
+      // a square chip, its top edge a touch brighter like the head's bars
+      float k = gl_PointCoord.y < 0.25 ? 1.15 : 0.9;
+      #ifdef HEX
+        vec2 q = abs(gl_PointCoord - 0.5) * 2.0; // a hexagon chip, flat top and bottom
+        if (max(q.x * 0.866 + q.y * 0.5, q.y) > 0.92) discard;
+      #endif
+      gl_FragColor = vec4(vCol * k * (0.62 + 0.45 * uHover), vA * uShow);
+      #include <colorspace_fragment>
+    }`,
+});
+function decodeDepth(img) {
+  const { width: w, height: h } = img, px = pixels(img), data = new Uint16Array(w * h), cpu = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, v = (px[i] + px[i + 1] / 255) / 255;
+    cpu[y * w + x] = v;
+    data[(h - 1 - y) * w + x] = THREE.DataUtils.toHalfFloat(v);
+  }
+  const t = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return { t, cpu, w, h };
+}
+const linkEls = Object.fromEntries([...document.querySelectorAll('.links a')].map((a) => [a.dataset.link, a]));
+// The links load last: once the page has finished loading and the intro is under way, so they never hold up the head.
+// They're built and compiled off to the side, then added in one go and fade in.
+async function buildLinks() {
+  const [imgs, wires] = await Promise.all([
+    Promise.all(['link-crystal', 'link-crystal-depth', 'link-column', 'link-column-depth'].map((n) => loadImage(`assets/${n}.webp`))), // image, depth per link
+    Promise.all(['crystal', 'column'].map((n) => fetch(`assets/link-${n}-wire.json`).then((r) => r.json()))),
+  ]);
+  const staging = new THREE.Scene();
+  for (const [k, def] of LINK_DEFS.entries()) {
+    const img = imgs[k * 2], dimg = imgs[k * 2 + 1];
+    const tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate = true;
+    const dep = decodeDepth(dimg);
+    const w = def.h * img.width / img.height;
+    const group = new THREE.Group();
+    const edgeTex = new THREE.Texture(dimg);
+    edgeTex.generateMipmaps = false; edgeTex.minFilter = THREE.LinearFilter; edgeTex.needsUpdate = true;
+    const mat = linkMat(tex, dep.t, edgeTex, def, img.width / img.height);
+    mat.uniforms.uSize.value.set(w, def.h);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, def.h, 128, Math.round(128 * def.h / w)), mat);
+    group.add(mesh);
+    // sparkle spots: bright, coloured pixels of the image, placed on the relief surface
+    const px = pixels(img), spots = [];
+    for (let tries = 0; spots.length < def.sparkles && tries < 20000; tries++) {
+      const x = (Math.random() * img.width) | 0, y = (Math.random() * img.height) | 0, i = (y * img.width + x) * 4;
+      const [r, g, b, a] = [px[i], px[i + 1], px[i + 2], px[i + 3]];
+      if (a < 250 || r + g + b < 420) continue;
+      const d = dep.cpu[Math.min(dep.h - 1, (y * dep.h / img.height) | 0) * dep.w + Math.min(dep.w - 1, (x * dep.w / img.width) | 0)];
+      spots.push((x / img.width - 0.5) * w, (0.5 - y / img.height) * def.h, d * def.relief * def.h + 0.03);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+    sg.setAttribute('aSeed', new THREE.Float32BufferAttribute(Array.from({ length: spots.length / 3 }, Math.random), 1));
+    const sm = sparkleMat(def.sparkleCol);
+    const sparkles = new THREE.Points(sg, sm);
+    sparkles.frustumCulled = false;
+    group.add(sparkles);
+    // fragment sources: points just inside the outline, each with its outward direction and the image's colour there
+    const dpx = pixels(dimg), DW = dimg.width, DH = dimg.height;
+    const B = (x, y) => dpx[(Math.min(DH - 1, Math.max(0, y)) * DW + Math.min(DW - 1, Math.max(0, x))) * 4 + 2];
+    const fp = [], fd = [], fc = [], fs = [];
+    const NF = def.frags, cellW = def.h / def.cells;
+    for (let tries = 0; fs.length < NF * 2 && tries < 40000; tries++) {
+      const x = 1 + ((Math.random() * (DW - 2)) | 0), y = 1 + ((Math.random() * (DH - 2)) | 0), b = B(x, y);
+      if (b === 0 || b > 70) continue;
+      let gx = B(x + 1, y) - B(x - 1, y), gy = B(x, y + 1) - B(x, y - 1);
+      const gl = Math.hypot(gx, gy); if (gl < 1) continue;
+      gx /= gl; gy /= gl; // points inward; the chips go the other way
+      const ix = Math.min(img.width - 1, (x / DW * img.width) | 0), iy = Math.min(img.height - 1, (y / DH * img.height) | 0), i = (iy * img.width + ix) * 4;
+      if (px[i + 3] < 250) continue; // skip the soft fringe, whose colours are off
+      const d = dep.cpu[y * dep.w + x];
+      fp.push((x / DW - 0.5) * w, (0.5 - y / DH) * def.h, d * def.relief * def.h + 0.01);
+      fd.push(-gx * (0.6 + Math.random() * 0.8), gy * (0.6 + Math.random() * 0.8), 0);
+      c3.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace);
+      fc.push(c3.r, c3.g, c3.b);
+      fs.push(Math.random(), Math.random());
+    }
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
+    fg.setAttribute('aDir', new THREE.Float32BufferAttribute(fd, 3));
+    fg.setAttribute('aCol', new THREE.Float32BufferAttribute(fc, 3));
+    fg.setAttribute('aSeed', new THREE.Float32BufferAttribute(fs, 2));
+    const fm = fragMat(def.hex);
+    fm.cellW = cellW;
+    const frags = new THREE.Points(fg, fm);
+    frags.frustumCulled = false;
+    group.add(frags);
+    // wireframe: a low-poly model of the object (tools/wire-models.py), its vertices quantised to int16 over the
+    // image's height and centred on the image, so it lines up with the picture. One vertex buffer serves the lines
+    // (edge pairs), the editor-style dots (every vertex) and the occluder (triangles).
+    const wd = wires[k], b64 = (str) => Uint8Array.from(atob(str), (ch) => ch.charCodeAt(0)).buffer;
+    const vq = new Int16Array(b64(wd.v)), oh = def.h * (1 - 12 / 512), zc = def.relief * def.h * 0.5;
+    const vp = new Float32Array(vq.length), vy = new Float32Array(vq.length / 3);
+    for (let i = 0; i < vq.length; i += 3) {
+      vp[i] = vq[i] / 32767 * oh; vp[i + 1] = vq[i + 1] / 32767 * oh; vp[i + 2] = vq[i + 2] / 32767 * oh;
+      vy[i / 3] = vq[i + 1] / 32767 + 0.5; // 0 at the bottom of the image, 1 at the top
+    }
+    const posAttr = new THREE.BufferAttribute(vp, 3), yAttr = new THREE.BufferAttribute(vy, 1);
+    const geo = (index) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', posAttr); g.setAttribute('aY', yAttr);
+      if (index) g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64(index)), 1));
+      return g;
+    };
+    const wm = wireMat(def.tint), dm = wireMat(def.tint, true);
+    const wire = new THREE.LineSegments(geo(wd.e), wm), dots = new THREE.Points(geo(), dm);
+    wire.frustumCulled = dots.frustumCulled = false;
+    // the model's own surface, drawn into depth only, hides the lines behind it so the wireframe reads cleanly
+    const og = geo(wd.i);
+    const occluder = new THREE.Mesh(og, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+    // drawn after the relief (so it never cuts into it) and before the lines
+    mesh.renderOrder = 1; occluder.renderOrder = 2; wire.renderOrder = 3; dots.renderOrder = 3; frags.renderOrder = 4; sparkles.renderOrder = 4;
+    occluder.frustumCulled = false;
+    const wireSpin = new THREE.Group();
+    wireSpin.position.z = zc;
+    wireSpin.add(occluder, wire, dots);
+    group.add(wireSpin);
+    staging.add(group);
+    const el = linkEls[def.id];
+    bgMat.uniforms[`uLinkCol${k}`].value.copy(def.lightCol || def.tint);
+    if (def.lightShape) bgMat.uniforms[`uLinkShape${k}`].value.set(...def.lightShape);
+    const L = { idx: k, def, group, mesh, mat, sm, fm, wm, dm, wireSpin, cycle: { state: 'solid', t: 3 + Math.random() * 5, scan: 1.2, to: 0.5, dir: 1 }, el, w, hover: 0, hoverTarget: 0, show: 0, phase: Math.random() * 6.28 };
+    if (el) {
+      const on = () => { L.hoverTarget = 1; }, off = () => { L.hoverTarget = 0; };
+      el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off);
+      el.addEventListener('focus', on); el.addEventListener('blur', off);
+    }
+    links.push(L);
+  }
+  layoutLinks();
+  staging.traverse((o) => { if (o.material?.uniforms) for (const u of Object.values(o.material.uniforms)) if (u.value?.isTexture) renderer.initTexture(u.value); });
+  await renderer.compileAsync(staging, camera).catch(() => {});
+  for (const L of links) scene.add(L.group);
+  links.ready = true;
+  document.documentElement.classList.add('placed');
+}
+
+// Beside the head on wide and squarish screens, below it on tall ones. The camera steps back on narrower screens to
+// make room (see viewHeight), and index.html sizes the placeholder head to match.
+const LINK_SIDE_MIN_ASPECT = 0.85;
+// portrait screens: the head sits higher (a tenth of the screen) and the links get the room underneath
+const PORTRAIT_LIFT = 0.1;
+let headLift = 0;
+const viewHeight = (aspect) => (aspect >= 1.25 ? 6.6 : aspect >= LINK_SIDE_MIN_ASPECT ? 8.2 : Math.max(9.4, 4.4 / aspect));
+function layoutLinks() {
+  const tanHalf = Math.tan(degToRad(camera.fov) / 2), hh = camera.position.z * tanHalf, hw = hh * camera.aspect;
+  const side = camera.aspect >= LINK_SIDE_MIN_ASPECT;
+  const free = hw - HEAD_W / 2 - 0.35; // room beside the head and its bars
+  // one scale for both, so the crystal and column keep their relative size
+  const below = hh + headLift - HEAD_H / 2 - 0.35; // portrait: from the bottom of the head's bars to the bottom edge
+  const s = 0.72 * (side ? Math.min(1, (free - 0.15) / 1.5) : Math.min(1.3, (below - 0.5) / 2.05));
+  for (const [k, L] of links.entries()) {
+    const dir = k === 0 ? -1 : 1;
+    L.scale = s;
+    L.group.scale.setScalar(s);
+    L.home = side
+      ? new THREE.Vector3(dir * (HEAD_W / 2 + 0.35 + free / 2), -hh + 0.75 + 0.75, 0.2) // low in the free space either side
+      : new THREE.Vector3(dir * Math.min(hw * 0.5, 1.6), -hh + below * 0.47, 0.2); // centred in the room below the head
+  }
+}
+const v3 = new THREE.Vector3();
+function updateLinks(t, dt, it, flash) {
+  if (!links.ready) return;
+  dt /= motion; // hover and fade-in run at full speed even with reduced motion
+  const k = 1 - Math.exp(-dt * 8);
+  const W = window.innerWidth, H = window.innerHeight;
+  for (const L of links) {
+    L.hover += (L.hoverTarget - L.hover) * k;
+    L.show = Math.min(1, L.show + dt / 1.2 * (it > 1.2 ? 1 : 0));
+    const show = L.show * L.show * (3 - 2 * L.show);
+    // floating: a slow drift and tumble on a few unrelated rhythms
+    const ph = L.phase;
+    L.group.position.copy(L.home);
+    L.group.position.x += Math.sin(t * 0.13 + ph * 2) * 0.06;
+    L.group.position.y += Math.sin(t * 0.37 + ph) * 0.06;
+    L.group.position.z += L.hover * 0.25;
+    // they turn against the head, so whichever one the head turns to look at turns to face it
+    L.group.rotation.set(
+      current.y * 0.1 + Math.sin(t * 0.29 + ph) * 0.12, // kept small enough that the relief never shows a side the picture lacks
+      -current.x * 0.35 + Math.sin(t * 0.21 + ph * 3) * 0.15,
+      Math.sin(t * 0.17 + ph * 5) * 0.14);
+    L.group.updateMatrixWorld();
+    // dematerialise: every 8-15 s a line sweeps across (from the top or the bottom), leaving the glowing wireframe
+    // behind it, pauses for a beat, and sweeps back. Hovering or focusing brings the solid object back at once.
+    const cy = L.cycle;
+    if (!reduceMotion && show >= 1) {
+      cy.t -= dt;
+      if (cy.state === 'solid') {
+        if (!L.hoverTarget && cy.t <= 0) { cy.state = 'out'; cy.to = -0.12; cy.dir = Math.random() < 0.5 ? 1 : -1; }
+      } else if (L.hoverTarget && cy.state !== 'in') cy.state = 'in';
+      if (cy.state === 'out') { cy.scan -= dt * 1.32 / 0.9; if (cy.scan <= cy.to) { cy.scan = cy.to; cy.state = 'hold'; cy.t = 0.25; } }
+      else if (cy.state === 'hold') { if (cy.t <= 0) cy.state = 'in'; }
+      else if (cy.state === 'in') {
+        cy.scan += dt * 1.32 / (L.hoverTarget ? 0.5 : 0.9);
+        if (cy.scan >= 1.2) { cy.scan = 1.2; cy.state = 'solid'; cy.t = 8 + Math.random() * 7; }
+      }
+    }
+    const moving = cy.state !== 'solid';
+    // selection trace: starts at the bottom each time the pointer arrives, and climbs to the top in 0.6 s
+    L.wireSpin.visible = moving;
+    // hovered: a small copy of the head's backlight comes up behind it (drawn by the background shader)
+    // centred on the object as it actually sits now (drifting, tilted, pushed forward on hover), and turned with it
+    const zc = L.def.relief * L.def.h * 0.5;
+    v3.set(0, -L.def.h * 0.4, zc); L.group.localToWorld(v3).project(camera);
+    const bx = v3.x * 0.5 * (W / H), byy = v3.y * 0.5;
+    v3.set(0, L.def.h * 0.4, zc); L.group.localToWorld(v3).project(camera);
+    const tx = v3.x * 0.5 * (W / H), ty = v3.y * 0.5;
+    bgMat.uniforms[`uLinkRot${L.idx}`].value = Math.atan2(tx - bx, ty - byy);
+    const aspect = W / H, lr = L.def.h * L.scale * 0.5 / (2 * Math.tan(degToRad(camera.fov) / 2) * (camera.position.z - L.home.z));
+    bgMat.uniforms[`uLink${L.idx}`].value.set((bx + tx) / 2, (byy + ty) / 2, lr, L.hover * show * L.def.light);
+    L.wm.uniforms.uScan.value = cy.scan; L.wm.uniforms.uDir.value = cy.dir; L.wm.uniforms.uTime.value = t;
+    L.wm.uniforms.uWire.value = show * L.def.wireGain;
+        for (const k of ['uScan', 'uDir', 'uTime', 'uWire']) L.dm.uniforms[k].value = L.wm.uniforms[k].value;
+    L.dm.uniforms.uPx.value = renderer.getPixelRatio();
+    const sweeping = (cy.state === 'out' || cy.state === 'in') && cy.scan < 1.1;
+    L.burst = (L.burst || 0) + ((sweeping ? 1 : 0) - (L.burst || 0)) * (1 - Math.exp(-dt * 5));
+    L.fm.uniforms.uBurst.value = L.burst;
+    const u = L.mat.uniforms;
+    u.uScan.value = cy.scan; u.uDir.value = cy.dir;
+    u.uHover.value = L.hover; u.uShow.value = show; u.uFlash.value = flash;
+    u.uRot.value.setFromMatrix4(L.mesh.matrixWorld);
+    L.sm.uniforms.uTime.value = t; L.sm.uniforms.uHover.value = L.hover; L.sm.uniforms.uShow.value = show * smoothstep(cy.scan, 0.6, 1.1);
+    L.sm.uniforms.uScale.value = renderer.getPixelRatio() * H * 0.5 * L.scale;
+    u.uTime.value = t;
+    const fu = L.fm.uniforms;
+    fu.uTime.value = t; fu.uHover.value = L.hover; fu.uShow.value = show * (1 - 0.85 * L.hover); // selected: whole, so hardly any chips
+    // chip size: one block of the edge grid, in pixels at this distance
+    fu.uScale.value = renderer.getPixelRatio() * H / (2 * Math.tan(degToRad(camera.fov) / 2)) * L.fm.cellW * L.scale;
+    // keep the real link over the object: its box on screen, plus room underneath for the label
+    if (L.el) {
+      const hw2 = L.w * L.scale / 2, hh2 = L.def.h * L.scale / 2;
+      v3.set(L.home.x - hw2, L.home.y + hh2, L.home.z).project(camera);
+      const x0 = (v3.x + 1) / 2 * W, y0 = (1 - v3.y) / 2 * H;
+      v3.set(L.home.x + hw2, L.home.y - hh2, L.home.z).project(camera);
+      const x1 = (v3.x + 1) / 2 * W, y1 = (1 - v3.y) / 2 * H;
+      const st = L.el.style;
+      st.transform = `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px)`;
+      st.width = `${(x1 - x0).toFixed(1)}px`; st.height = `${(y1 - y0).toFixed(1)}px`;
+    }
+  }
+  if (it > 1.8) document.documentElement.classList.add('links-in');
+}
+
 // ---------- Post-processing glow ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -496,11 +931,16 @@ function resize() {
   camera.aspect = w / h;
   // keep the head and its bars inside the frame on narrow screens
   const tanHalf = Math.tan(degToRad(camera.fov) / 2);
-  camera.position.z = Math.max(6.6 / 2 / tanHalf, (camera.aspect < 0.8 ? 4.4 : 5.4) / 2 / tanHalf / camera.aspect);
+  // wide screens: the head fills 64% of the height with the links beside it; narrower ones step back to leave room
+  // for the links underneath (index.html sizes the placeholder head to match)
+  camera.position.z = viewHeight(camera.aspect) / 2 / tanHalf;
   camera.updateProjectionMatrix();
   bgMat.uniforms.uAspect.value = camera.aspect;
   bgMat.uniforms.uHeadR.value = HEAD_H / 2 / (camera.position.z * tanHalf) / 2; // head radius in screen units
+  headLift = camera.aspect < LINK_SIDE_MIN_ASPECT ? PORTRAIT_LIFT * viewHeight(camera.aspect) : 0;
+  bgMat.uniforms.uHeadY.value = camera.aspect < LINK_SIDE_MIN_ASPECT ? PORTRAIT_LIFT : 0;
   glintMat.uniforms.uScale.value = renderer.getPixelRatio() * h * 0.05;
+  layoutLinks();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -534,7 +974,7 @@ function frame() {
   current.lerp(target, 0.045);
   // the flat head would turn like a paper cut-out, so turning only comes in as it fills out
   rig.rotation.set(-current.y * 0.14 * inflate, current.x * ROT_RANGE * inflate, 0);
-  rig.position.y = (Math.sin(t * 0.6) * 0.75 + Math.sin(t * 0.23 + seed) * 0.25) * 0.04 * inflate;
+  rig.position.y = headLift + (Math.sin(t * 0.6) * 0.75 + Math.sin(t * 0.23 + seed) * 0.25) * 0.04 * inflate;
   rig.scale.setScalar(1 + START_SCALE * (1 - inflate));
   rig.updateMatrixWorld();
 
@@ -561,6 +1001,7 @@ function frame() {
   updateCubes(t, dt, it, inflate);
   updateGlints(t);
   updateSymbols(dt, fade);
+  updateLinks(t, dt, it, flash);
   composer.render();
   requestAnimationFrame(frame);
 }
@@ -574,3 +1015,8 @@ const pulse0 = cssPulse && cssPulse.currentTime != null ? cssPulse.currentTime /
 t0 = performance.now();
 frame();
 requestAnimationFrame(() => document.documentElement.classList.add('ready'));
+const pageLoaded = new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+pageLoaded.then(() => new Promise((r) => setTimeout(r, 1000))).then(buildLinks).catch((e) => {
+  console.warn('links', e);
+  document.documentElement.classList.add('links-in'); // the plain text links stay usable
+});
