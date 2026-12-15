@@ -1,0 +1,10 @@
+Excel version icons for the Compatibility rows in the Install section.
+
+Windows row: excel-2010.png, excel-2013.png, excel-2016.png, excel-2019.png,
+excel-2021.png, excel-2024.png, excel-365.png
+Mac row: excel-mac-2016.png, excel-mac-2019.png, excel-mac-2021.png,
+excel-mac-2024.png, excel-mac-365.png
+
+Each is 64 x 64 and shows at 16 x 16. To swap one, replace the file with a
+square PNG of the same name. If a file is missing, the page shows a generic
+spreadsheet icon in its place.
