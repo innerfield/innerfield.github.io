@@ -43,14 +43,14 @@ a[href^="#"]{color:var(--lk)}
   --rh:24px; --gut:30px; --a:0px; --n:5; --cw:58px;
   --prose:5; --side:5; --sidecol:1 / -1; --dl:4; --wn:5; --gapw:0px;
   --in-n:5; --maccol:1 / -1; --piccol:1 / -1; --on:5;
-  --rows-ribbon:3; --rows-set:10; --rows-tracer:7; --pspan:5; --capcol:1 / -1;
+  --rows-ribbon:3; --rows-set:16; --rows-tracer:7; --pspan:5; --capcol:1 / -1;
   --why-dt:1 / -1; --why-dd:1 / -1; --qd:1 / -1; --qa:1 / -1;
   --o1:1 / span 2; --o2:3 / span 3; --o3:6 / -1;
   --sa:1; --sm:1; --sw:1; --sx:1; --sd:1;
 }
-@media (min-width:480px){.book{--n:6;--prose:6;--side:6;--wn:6;--in-n:6;--on:6;--rows-ribbon:4;--rows-set:14;--rows-tracer:9;--pspan:6}}
-@media (min-width:600px){.book{--n:8;--prose:8;--side:8;--wn:8;--in-n:8;--on:7;--piccol:1 / span 5;--rows-ribbon:5;--rows-set:13;--rows-tracer:12;--pspan:8}}
-@media (min-width:760px){.book{--n:9;--gut:44px;--a:24px;--cw:74px;--prose:7;--side:7;--dl:3;--wn:7;--in-n:7;--on:7;--rows-ribbon:6;--rows-set:14;--rows-tracer:17;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1}}
+@media (min-width:480px){.book{--n:6;--prose:6;--side:6;--wn:6;--in-n:6;--on:6;--rows-ribbon:4;--rows-set:17;--rows-tracer:9;--pspan:6}}
+@media (min-width:600px){.book{--n:8;--prose:8;--side:8;--wn:8;--in-n:8;--on:7;--piccol:1 / span 5;--rows-ribbon:5;--rows-set:17;--rows-tracer:12;--pspan:8}}
+@media (min-width:760px){.book{--n:9;--gut:44px;--a:24px;--cw:74px;--prose:7;--side:7;--dl:3;--wn:7;--in-n:7;--on:7;--rows-ribbon:6;--rows-set:17;--rows-tracer:17;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1}}
 @media (min-width:940px){.book{--hero-text:1 / span 5;--hero-fig:6 / span 6;--n:11;--cw:77px;--prose:6;--side:5;--sidecol:7 / span 5;--wn:6;--on:6;--in-n:5;--maccol:7 / span 5;--piccol:7 / span 5;
   --rows-ribbon:8;--rows-tracer:14;--pspan:7;--capcol:span 3 / -1;--why-dt:1 / span 2;--why-dd:3 / -1;--qd:1 / span 4;--qa:5 / -1;
   --o1:1 / span 2;--o2:3 / span 2;--o3:5 / -1;--sa:2;--sm:2;--sw:2;--sx:2;--sd:3}}
@@ -58,7 +58,7 @@ a[href^="#"]{color:var(--lk)}
   .book{--cw:round(down,calc((100cqw - var(--gut) - var(--a)) / var(--n)),1px)}
 }
 @media (min-width:1180px){.book{--hero-text:1 / span 6;--hero-fig:8 / span 6;--n:13;--cw:80px;--prose:7;--side:5;--sidecol:9 / span 5;--gapw:var(--cw);--wn:7;--on:7;--in-n:6;--maccol:8 / span 6;--piccol:9 / span 5;
-  --rows-ribbon:9;--rows-set:13;--rows-tracer:18;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1;--o2:3 / span 3;--o3:6 / -1;--sa:3;--sm:2;--sw:2;--sx:2;--sd:4}}
+  --rows-ribbon:9;--rows-set:17;--rows-tracer:18;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1;--o2:3 / span 3;--o3:6 / -1;--sa:3;--sm:2;--sw:2;--sx:2;--sd:4}}
 
 /* ---- Window furniture: title bar, toolbar, formula bar, column letters, row numbers, sheet tabs ---- */
 .titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:26px;padding:0 3px 0 6px;
@@ -417,6 +417,45 @@ h3.c{font-size:inherit;font-weight:700}
 .pic{display:grid;place-items:center;width:calc(100% - 1px);height:calc(var(--rows)*var(--rh) - 1px);margin-bottom:1px;overflow:hidden;
   border:1px solid #7a7a7a;background:#fafafa;color:var(--dim);font-style:italic;text-align:center}
 .pic img{display:block;width:100%;height:100%;object-fit:contain;object-position:left top;background:#fff;font-style:normal}
+
+/* The Settings dialog, drawn in HTML */
+.dlg.sd{max-width:none;height:calc(var(--rows)*var(--rh) - 1px);margin-bottom:1px;font-size:12px}
+.sd-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:6px 10px 10px}
+.sd-tabs{display:flex;flex:none;padding-left:2px;position:relative;z-index:1}
+.sd-tabs span{padding:2px 8px 3px;margin-right:-1px;margin-top:3px;background:#f0f0f0;white-space:nowrap;
+  box-shadow:inset 1px 1px #fff,inset -1px 0 #6d6d6d,inset -2px 0 #a0a0a0}
+.sd-tabs span.on{margin-top:0;padding-bottom:6px;margin-bottom:-2px;outline:1px dotted #000;outline-offset:-4px}
+.sd-page{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;padding:10px;
+  box-shadow:inset 1px 1px #fff,inset -1px -1px #6d6d6d,inset -2px -2px #a0a0a0}
+.sd{--lh:17px;--sdl:9}
+.sd-list{flex:none;height:calc(var(--sdl)*var(--lh) + 4px)}
+.sd .dlg-list{margin:0;padding:2px 2px 0;list-style:none;overflow:hidden}
+.sd .dlg-list li{display:flex;gap:8px;padding:0 6px 0 8px;font-size:12px;line-height:var(--lh)}
+.sd .dlg-list li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sd .dlg-list li span:nth-child(2){flex:none;width:9.5em;overflow:hidden;text-overflow:ellipsis}
+.sd .dlg-list li span:last-child{flex:none;width:2em}
+.sd .dlg-scroll i{flex:1}
+.sd .dlg-scroll .thumb{height:45%}
+.sd-edit{display:flex;align-items:center;gap:8px;flex:none}
+.sd-chk{display:flex;align-items:center;gap:5px;white-space:nowrap;margin-right:auto}
+.sd-chk i{width:13px;height:13px;flex:none;background:#fff;box-shadow:inset 1px 1px #6d6d6d,inset -1px -1px #fff,inset 2px 2px #a0a0a0;position:relative}
+.sd-chk i::after{content:"";position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
+.sd-kl{white-space:nowrap}
+.sd .sd-key{flex:0 1 9.5em;min-width:5em;padding:2px 6px;font-size:12px;line-height:18px}
+.sd-edit .wb{flex:none;height:24px;padding:0 12px}
+.sd-hint,.sd-warn{margin:0;flex:none;font-size:11.5px;line-height:15px}
+.sd-warn{color:#b00}
+.sd-foot{display:flex;gap:8px;flex:none;margin-top:9px}
+.sd-foot .wb{flex:none;height:26px;padding:0 14px}
+.sd-foot .wb:first-child{margin-right:auto}
+@media (max-width:479px){
+  .dlg.sd{font-size:11px;--lh:16px;--sdl:6}
+  .sd .dlg-list li{font-size:11px;padding-left:5px}
+  .sd .dlg-list li span:nth-child(2){width:7.5em}
+  .sd-tabs span{padding:2px 5px 3px}
+  .sd-edit .sd-kl{display:none}
+  .sd-foot .wb{padding:0 8px}
+}
 
 /* Shortcut table */
 .sc{--tn:var(--n);grid-column:1 / -1}
@@ -2321,9 +2360,19 @@ h3.c{font-size:inherit;font-weight:700}
 </dl>
 </div>
 <figure class="fig set">
-<!-- SCREENSHOT PLACEHOLDER. Replace the text inside the div below with:
-           <img src="screenshots/settings.png" alt="The Settings dialog"> -->
-<div class="pic" style="--rows:var(--rows-set)">Screenshot to come: the Settings dialog</div>
+<div aria-label="The Settings dialog. The Shortcuts tab lists each action with its key and whether it is on. Below the list are a Shortcut on checkbox, a Key box and a Default key button, and at the bottom Reset everything, Save and Cancel." class="dlg sd" role="img" style="--rows:var(--rows-set)">
+<div class="dlg-title"><span>Auditor Settings</span><svg aria-hidden="true" viewbox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="#000" stroke-width="1.1"></path></svg></div>
+<div aria-hidden="true" class="sd-body">
+<div class="sd-tabs"><span class="on">Shortcuts</span><span>Number formats</span><span>Colors</span></div>
+<div class="sd-page">
+<div class="dlg-listwrap sd-list"><ul class="dlg-list"><li class="on"><span>Trace precedents</span><span>Ctrl+Shift+[</span><span>On</span></li><li><span>Trace dependents</span><span>Ctrl+Shift+]</span><span>On</span></li><li><span>Trace precedents (second key)</span><span>Ctrl+[</span><span>On</span></li><li><span>Trace dependents (second key)</span><span>Ctrl+]</span><span>On</span></li><li><span>Increase decimals</span><span>Ctrl+.</span><span>On</span></li><li><span>Decrease decimals</span><span>Ctrl+,</span><span>On</span></li><li><span>Font color: black / blue</span><span>Ctrl+;</span><span>On</span></li><li><span>Font color cycle</span><span>Ctrl+Shift+:</span><span>On</span></li><li><span>Autocolor inputs, formulas and links</span><span>Ctrl+Alt+.</span><span>On</span></li><li><span>Number format cycle</span><span>Ctrl+Shift+1</span><span>On</span></li><li><span>Percent format cycle</span><span>Ctrl+Shift+5</span><span>On</span></li><li><span>Multiple (0.0x) format cycle</span><span>Ctrl+Shift+X</span><span>On</span></li><li><span>Year format cycle (A / E)</span><span>Ctrl+Shift+Y</span><span>On</span></li><li><span>Fill color cycle</span><span>Ctrl+Shift+K</span><span>On</span></li><li><span>Border cycle</span><span>Ctrl+Shift+B</span><span>On</span></li><li><span>Top border on/off</span><span>Ctrl+Alt+Shift+Up</span><span>On</span></li></ul><div class="dlg-scroll"><b class="up"></b><b class="thumb"></b><i></i><b class="dn"></b></div></div>
+<div class="sd-edit"><span class="sd-chk"><i></i>Shortcut on</span><span class="sd-kl">Key:</span><span class="dlg-box sd-key">Ctrl+Shift+[</span><span class="wb">Default key</span></div>
+<p class="sd-hint">To change a key, click the Key box and press the new combination (Ctrl and/or Alt plus a key).</p>
+<p class="sd-warn">While the add-in is loaded, this replaces Excel’s own Ctrl+Shift+[ (Select all precedents).</p>
+</div>
+<div class="sd-foot"><span class="wb">Reset everything</span><span class="wb">Save</span><span class="wb">Cancel</span></div>
+</div>
+</div>
 <figcaption class="c dimtx"><span class="cx">Settings, with tabs for shortcuts, number formats and colors.</span></figcaption>
 </figure>
 </div>
