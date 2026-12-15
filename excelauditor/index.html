@@ -48,17 +48,17 @@ a[href^="#"]{color:var(--lk)}
   --o1:1 / span 2; --o2:3 / span 3; --o3:6 / -1;
   --sa:1; --sm:1; --sw:1; --sx:1; --sd:1;
 }
-@media (min-width:480px){.book{--n:6;--prose:6;--side:6;--wn:6;--in-n:6;--on:6;--rows-ribbon:4;--rows-set:17;--rows-tracer:9;--pspan:6}}
-@media (min-width:600px){.book{--n:8;--prose:8;--side:8;--wn:8;--in-n:8;--on:7;--piccol:1 / span 5;--rows-ribbon:5;--rows-set:17;--rows-tracer:12;--pspan:8}}
-@media (min-width:760px){.book{--n:9;--gut:44px;--a:24px;--cw:74px;--prose:7;--side:7;--dl:3;--wn:7;--in-n:7;--on:7;--rows-ribbon:6;--rows-set:17;--rows-tracer:17;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1}}
+@media (min-width:480px){.book{--n:6;--prose:6;--side:6;--wn:6;--in-n:6;--on:6;--rows-ribbon:4;--rows-set:14;--rows-tracer:9;--pspan:6}}
+@media (min-width:600px){.book{--n:8;--prose:8;--side:8;--wn:8;--in-n:8;--on:7;--piccol:1 / span 7;--rows-ribbon:5;--rows-set:14;--rows-tracer:12;--pspan:8}}
+@media (min-width:760px){.book{--n:9;--gut:44px;--a:24px;--cw:74px;--prose:7;--side:7;--dl:3;--wn:7;--in-n:7;--on:7;--rows-ribbon:6;--rows-set:14;--rows-tracer:17;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1}}
 @media (min-width:940px){.book{--hero-text:1 / span 5;--hero-fig:6 / span 6;--n:11;--cw:77px;--prose:6;--side:5;--sidecol:7 / span 5;--wn:6;--on:6;--in-n:5;--maccol:7 / span 5;--piccol:7 / span 5;
   --rows-ribbon:8;--rows-tracer:14;--pspan:7;--capcol:span 3 / -1;--why-dt:1 / span 2;--why-dd:3 / -1;--qd:1 / span 4;--qa:5 / -1;
   --o1:1 / span 2;--o2:3 / span 2;--o3:5 / -1;--sa:2;--sm:2;--sw:2;--sx:2;--sd:3}}
 @supports (width:round(down,10px,1px)){
   .book{--cw:round(down,calc((100cqw - var(--gut) - var(--a)) / var(--n)),1px)}
 }
-@media (min-width:1180px){.book{--hero-text:1 / span 6;--hero-fig:8 / span 6;--n:13;--cw:80px;--prose:7;--side:5;--sidecol:9 / span 5;--gapw:var(--cw);--wn:7;--on:7;--in-n:6;--maccol:8 / span 6;--piccol:9 / span 5;
-  --rows-ribbon:9;--rows-set:17;--rows-tracer:18;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1;--o2:3 / span 3;--o3:6 / -1;--sa:3;--sm:2;--sw:2;--sx:2;--sd:4}}
+@media (min-width:1180px){.book{--hero-text:1 / span 6;--hero-fig:8 / span 6;--n:13;--cw:80px;--prose:7;--side:5;--sidecol:9 / span 5;--gapw:var(--cw);--wn:7;--on:7;--in-n:6;--maccol:8 / span 6;--piccol:8 / span 6;
+  --rows-ribbon:9;--rows-set:14;--rows-tracer:18;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1;--o2:3 / span 3;--o3:6 / -1;--sa:3;--sm:2;--sw:2;--sx:2;--sd:4}}
 
 /* ---- Window furniture: title bar, toolbar, formula bar, column letters, row numbers, sheet tabs ---- */
 .titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:26px;padding:0 3px 0 6px;
@@ -420,6 +420,7 @@ h3.c{font-size:inherit;font-weight:700}
 
 /* The Settings dialog, drawn in HTML */
 .dlg.sd{max-width:none;height:calc(var(--rows)*var(--rh) - 1px);margin-bottom:1px;font-size:12px}
+@media (min-width:940px){.dlg.sd{margin-left:14px;width:calc(100% - 15px)}}
 .sd-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:6px 10px 10px}
 .sd-tabs{display:flex;flex:none;padding-left:2px;position:relative;z-index:1}
 .sd-tabs span{padding:2px 8px 3px;margin-right:-1px;margin-top:3px;background:#f0f0f0;white-space:nowrap;
@@ -427,7 +428,7 @@ h3.c{font-size:inherit;font-weight:700}
 .sd-tabs span.on{margin-top:0;padding-bottom:6px;margin-bottom:-2px;outline:1px dotted #000;outline-offset:-4px}
 .sd-page{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;padding:10px;
   box-shadow:inset 1px 1px #fff,inset -1px -1px #6d6d6d,inset -2px -2px #a0a0a0}
-.sd{--lh:17px;--sdl:9}
+.sd{--lh:17px;--sdl:5}
 .sd-list{flex:none;height:calc(var(--sdl)*var(--lh) + 4px)}
 .sd .dlg-list{margin:0;padding:2px 2px 0;list-style:none;overflow:hidden}
 .sd .dlg-list li{display:flex;gap:8px;padding:0 6px 0 8px;font-size:12px;line-height:var(--lh)}
@@ -2373,7 +2374,6 @@ h3.c{font-size:inherit;font-weight:700}
 <div class="sd-foot"><span class="wb">Reset everything</span><span class="wb">Save</span><span class="wb">Cancel</span></div>
 </div>
 </div>
-<figcaption class="c dimtx"><span class="cx">Settings, with tabs for shortcuts, number formats and colors.</span></figcaption>
 </figure>
 </div>
 </section>
