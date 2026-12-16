@@ -1,6 +1,8 @@
 Images for the Excel Auditor page.
 
 head.png: the head icon on the "Return to innerfield.com" button.
+og.png: the 1200 x 630 preview shown when the page is shared on LinkedIn, Reddit, Slack
+and so on. It is a screenshot of the top of the page mid-trace.
 windows.png, mac.png: the Windows and Mac icons in Install.
 
 Excel version icons for the Compatibility rows in the Install section:
