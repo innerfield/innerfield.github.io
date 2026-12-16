@@ -36,8 +36,7 @@ Assets:
 `excelauditor/index.html` is the page for Gil’s Excel Auditor (served at innerfield.com/excelauditor/): a one-page site drawn as an Excel workbook, with an animated precedent trace in the hero and the Settings dialog drawn in HTML. It is a single self-contained HTML file, no build step.
 
 - `excelauditor/Auditor.xlam`: the add-in the Download buttons link to. Replace this file to publish a new version, and update the version and date on the page.
-- `excelauditor/icons/`: Excel version icons and the Windows and Mac icons.
-- `excelauditor/img/head.png`: the head icon on the “Return to innerfield.com” button.
+- `excelauditor/img/`: the Excel version icons, the Windows and Mac icons, and the head icon on the “Return to innerfield.com” button. It isn’t called `icons/` because Apache’s default setup reserves `/icons/` for its own images, which hid the folder on excelauditor.innerfield.com.
 
 ## /yalla
 
