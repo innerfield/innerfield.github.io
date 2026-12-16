@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yalla Type - Hebrew Typing Tutor</title>
+<meta name="description" content="Yalla Type is a free Hebrew typing tutor: progressive touch-typing lessons, a speed test, and vocabulary games.">
+<meta property="og:title" content="Yalla Type - Hebrew Typing Tutor">
+<meta property="og:description" content="Learn Hebrew touch typing with progressive lessons, a speed test, and vocabulary games.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yalla.innerfield.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one centered column; home = mode cards + stats, session = prompt, target, keyboard. */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#14202b; --muted:#5b6b7a; --line:#d9e0e6;
+  --accent:#0b6e99; --accent-ink:#ffffff; --accent-soft:#dcedf5;
+  --good:#1d7f55; --good-soft:#dff3ea; --warn:#a86a00; --warn-soft:#faefd6; --bad:#b83a2a; --bad-soft:#f9e1dd;
+  --f-pinky:#efe3f6; --f-ring:#dfe9f8; --f-middle:#dcf1e8; --f-index:#fbf0d3; --f-thumb:#e9ecef;
+  --he:'Frank Ruhl Libre','Times New Roman',serif; --ui:'Heebo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f161d; --panel:#17212b; --ink:#e7eef4; --muted:#93a4b3; --line:#2a3846;
+    --accent:#4fb4de; --accent-ink:#06222f; --accent-soft:#16384a;
+    --good:#52c28f; --good-soft:#143a2b; --warn:#e3a53b; --warn-soft:#3b2e12; --bad:#ef7a69; --bad-soft:#40201b;
+    --f-pinky:#33243e; --f-ring:#1f2d44; --f-middle:#1b3a2f; --f-index:#3a3217; --f-thumb:#222c35;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f161d; --panel:#17212b; --ink:#e7eef4; --muted:#93a4b3; --line:#2a3846;
+  --accent:#4fb4de; --accent-ink:#06222f; --accent-soft:#16384a;
+  --good:#52c28f; --good-soft:#143a2b; --warn:#e3a53b; --warn-soft:#3b2e12; --bad:#ef7a69; --bad-soft:#40201b;
+  --f-pinky:#33243e; --f-ring:#1f2d44; --f-middle:#1b3a2f; --f-index:#3a3217; --f-thumb:#222c35;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 56px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand .he{font-size:30px;font-weight:700;line-height:1}
+.brand span.t{font-weight:700;letter-spacing:.01em}
+.he{font-family:var(--he);direction:rtl;unicode-bidi:isolate}
+h1,h2,h3{margin:0;text-wrap:balance}
+h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.small{padding:4px 10px;font-size:14px}
+
+/* home */
+.summaryrow{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--muted);margin-bottom:20px}
+.summaryrow b{color:var(--ink)}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:28px}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.mode h3{font-size:18px}
+.mode p{margin:0;color:var(--muted);font-size:14px}
+.mode .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.chip{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--accent-soft);color:var(--ink);white-space:nowrap}
+.chip.warn{background:var(--warn-soft)}.chip.good{background:var(--good-soft)}.chip.quiet{background:var(--f-thumb);color:var(--muted)}
+.mode .go{margin-top:auto;padding-top:6px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.big{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.big small{font-size:14px;font-weight:500;color:var(--muted)}
+.card .lbl{font-size:13px;color:var(--muted)}
+.spark{display:block;width:100%;height:44px;margin-top:8px;color:var(--accent)}
+.bar{height:8px;border-radius:99px;background:var(--f-thumb);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.weak{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.weak span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}
+.weak .he{font-size:22px}
+.weak small{color:var(--muted)}
+details.settings{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+details.settings summary{cursor:pointer;font-weight:700}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.form select,.form textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.form .full{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* session */
+.sess{display:flex;flex-direction:column;gap:18px}
+.progress{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+.progress .bar{flex:1;margin:0}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px 20px;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.kind{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.prompt{font-size:34px;font-weight:700;text-wrap:balance;line-height:1.2}
+.sub{color:var(--muted);font-size:15px}
+.target{font-family:var(--he);direction:rtl;unicode-bidi:isolate;font-size:64px;line-height:1.25;display:flex;flex-wrap:wrap;justify-content:center;gap:0 2px;max-width:100%}
+.target.sent{font-size:38px}
+.target .c{display:inline-block;min-width:.35em;border-bottom:3px solid var(--line);text-align:center;color:transparent;padding:0 2px}
+.target .c.sp{min-width:.5em;border-bottom-color:transparent}
+.target.sent .c.sp{border-bottom:3px solid var(--line)}
+.target .c.ok{color:var(--good);border-bottom-color:var(--good)}
+.target .c.show{color:var(--ink)}
+.target .c.cur{border-bottom-color:var(--accent);background:var(--accent-soft)}
+.target .c.hint{color:var(--muted)}
+.live{display:flex;gap:6px;flex:none;font-size:13px}
+.progress>span:first-child{white-space:nowrap}
+.progress .bar{min-width:40px}
+@media (max-width:560px){.live .pill small{display:none}.live{gap:4px}.live .pill{padding:1px 8px;font-size:12px}.progress{gap:8px}}
+.live .pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:1px 10px;color:var(--muted);white-space:nowrap}
+.live .pill b{color:var(--ink);font-variant-numeric:tabular-nums}
+.live .pill small{font-size:12px;margin-inline-start:4px}
+.live .pill.ok{background:var(--good-soft);border-color:var(--good)}
+.live .pill.warn{background:var(--warn-soft);border-color:var(--warn)}
+.live .pill.bad{background:var(--bad-soft);border-color:var(--bad)}
+.target .w{display:flex;flex:none;gap:0 2px}
+.target .num{display:flex;direction:ltr;unicode-bidi:isolate;gap:0 2px}
+.gray.next{border-style:solid;border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.target.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.target.shake{animation:none;outline:2px solid var(--bad)}}
+.reveal{display:flex;flex-direction:column;gap:6px;align-items:center}
+.reveal .he.s{font-size:26px}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px}
+.pill.g1{background:var(--bad-soft);color:var(--bad)}
+.pill.g2{background:var(--warn-soft);color:var(--warn)}
+.pill.g3{background:var(--accent-soft);color:var(--ink)}
+.pill.g4{background:var(--good-soft);color:var(--good)}
+.hintline{color:var(--muted);font-size:14px}
+kbd{font:600 12px var(--ui);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--bg)}
+.grades{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.opts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:560px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.opt:hover{border-color:var(--accent)}
+.opt.right{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+
+/* keyboard */
+.kbd{--u:clamp(22px,5.3vw,46px);--h:calc(var(--u)*1.1);display:flex;flex-direction:column;gap:5px;align-items:center;user-select:none}
+.kbd .r{display:flex;gap:5px;justify-content:center;align-items:flex-start}
+.key{width:var(--u);height:var(--h);border-radius:7px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1;position:relative;flex:none}
+.key b{font-family:var(--he);font-size:clamp(15px,3.4vw,24px);font-weight:500}
+.key i{font-style:normal;font-size:10px;color:var(--muted);position:absolute;bottom:2px;right:5px;display:none}
+@media(min-width:560px){.key i{display:block}}
+.gray{height:var(--h);border-radius:7px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.gray.tall{height:calc(var(--h)*2 + 5px);margin-bottom:calc(var(--h)*-1 - 5px)}
+.gray.ghost{border-color:transparent}
+.kbdtoggle{display:flex;gap:6px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);margin-top:4px}
+.kbdtoggle button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:2px 10px;font-size:13px}
+.kbdtoggle button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.lessons{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.lessons li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
+.lessons li:last-child{border-bottom:0}
+.lessons .n{width:26px;height:26px;border-radius:50%;background:var(--f-thumb);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.lessons .n.done{background:var(--good-soft);color:var(--good)}
+.lessons .n.nextup{background:var(--accent);color:var(--accent-ink)}
+.lessons .tt{flex:1;min-width:0}
+.lessons .tt small{display:block;color:var(--muted)}
+.lessons .he{font-size:20px;letter-spacing:.08em}
+.homehint{background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:14px;max-width:560px}
+.wide{grid-column:1/-1}
+.f-pinky{background:var(--f-pinky)}.f-ring{background:var(--f-ring)}.f-middle{background:var(--f-middle)}.f-index{background:var(--f-index)}.f-thumb{background:var(--f-thumb)}
+.key.next{outline:3px solid var(--accent);outline-offset:1px;background:var(--accent);color:var(--accent-ink);transform:translateY(-2px)}
+.key.next i{color:var(--accent-ink)}
+.key.space{width:calc(var(--u)*6.5)}
+.fingerline{height:20px;font-size:14px;color:var(--muted);text-align:center}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+
+/* game */
+.hud{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.timer{flex:1;height:14px;border-radius:99px;background:var(--f-thumb);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--accent);transition:width .1s linear}
+.timer i.low{background:var(--bad)}
+.ttxt{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.gmsg{min-width:48px;font-weight:700;color:var(--accent)}
+.hudrow{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);margin-bottom:12px;font-size:14px}
+.hudrow b{color:var(--ink);font-variant-numeric:tabular-nums}
+.stage.game{justify-content:flex-start;min-height:340px}
+.board{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+.gcard{min-width:110px;padding:10px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:0;transition:opacity .15s}
+.gcard .he{font-size:40px;line-height:1.2;display:flex}
+.gcard .c{padding:0 1px}
+.gcard .c.ok{color:var(--good)}
+.gcard small{font-size:13px;color:var(--muted)}
+.gcard.dim{opacity:.3}
+.gcard.bad{border-color:var(--bad);background:var(--bad-soft)}
+.gcard.fresh{animation:pop .25s}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.gcard.fresh{animation:none}.timer i{transition:none}}
+.board.shake{animation:shake .25s}
+.typed{min-height:48px;font-size:34px;display:flex;gap:2px;justify-content:center;align-items:center}
+.typed .c.ok{color:var(--good)}
+.diffs{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.diffrow{display:flex;align-items:center;gap:10px}
+.diffrow .btn{min-width:84px}
+.diffrow .hintline{font-size:13px}
+/* speed test */
+.swbox{height:150px;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 22px}
+.swin{position:relative;direction:rtl;display:flex;flex-wrap:wrap;gap:0 .55em;font-family:var(--he);font-size:30px;line-height:50px;align-content:flex-start}
+.sw{display:inline-block;padding:0 3px;border-radius:6px}
+.sw.cur{background:var(--accent-soft)}
+.sw.right{color:var(--muted)}
+.sw.wrong{color:var(--muted);text-decoration:underline wavy var(--bad);text-underline-offset:6px}
+.sw .c.ok{color:var(--good)}
+.sw .c.bad{color:var(--bad)}
+.sw .c.nx{box-shadow:2px 0 0 var(--accent)}
+.stime{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.durs{display:flex;flex-wrap:wrap;gap:8px}
+.h2he{font-size:17px;letter-spacing:0;text-transform:none;font-weight:500;margin-inline-start:10px}
+.mode h3 .he{font-size:17px;font-weight:500;color:var(--muted);margin-inline-start:8px}
+.lbl .he{font-size:15px;margin-inline-start:6px}
+.diffrow .btn{white-space:nowrap}
+.diffrow .btn .he{font-size:15px;margin-inline-start:6px;opacity:.85}
+/* rain */
+.field{position:relative;height:clamp(260px,40vh,380px);border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.field::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--bad-soft);border-top:2px solid var(--bad)}
+.rw{position:absolute;top:0;padding:6px 14px 8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:center;white-space:nowrap;will-change:transform}
+.rw.lock{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.rw.shake{animation:shake .25s}
+.rwhe{font-size:32px;line-height:1.2;display:flex;justify-content:center}
+.rwhe .c{display:inline-block;min-width:.55em;text-align:center;border-bottom:3px solid var(--line);color:transparent;padding:0 1px}
+.rwhe .c.show{color:var(--ink)}
+.rwhe .c.ok{color:var(--good);border-bottom-color:var(--good)}
+.rwhe .c.hint{color:var(--muted)}
+.rw.peek .rwhe .c{color:var(--muted)}
+.rw.peek .rwhe .c.ok{color:var(--good)}
+.rwen{font-size:15px;font-weight:500}
+.rwen small{color:var(--muted);font-weight:400}
+.lives{color:var(--bad);letter-spacing:.1em}
+.gloss{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:14px;color:var(--muted)}
+.gloss .he{font-size:20px;color:var(--ink)}
+/* summary */
+.sumgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.missed{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.missed li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.missed .he{font-size:22px}
+.empty{color:var(--muted);text-align:center;padding:28px 0}
+@media(max-width:640px){
+  .modes,.stats,.form{grid-template-columns:minmax(0,1fr)}
+  .sumgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .target{font-size:50px}.target.sent{font-size:30px}.prompt{font-size:28px}
+  .kbd{--u:clamp(26px,7.4vw,56px)}
+  .kbd .r{gap:3px}.kbd .r.o1{margin-left:10px}.kbd .r.o2{margin-left:22px}
+  .gray{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/* ---------- Deck: he | english | transliteration | sentence (he) | sentence (en) ---------- */
+const DECK_RAW = [
+"שלום|hello, peace|shalom|שלום מה שלומך|Hello, how are you",
+"תודה|thanks|toda|תודה רבה על העזרה|Thank you very much for the help",
+"בבקשה|please, you're welcome|bevakasha|בבקשה תשב כאן|Please sit here",
+"סליחה|sorry, excuse me|slicha|סליחה איפה התחנה|Excuse me, where is the station",
+"בית|house|bayit|הבית שלנו קרוב לים|Our house is close to the sea",
+"ספר|book|sefer|קניתי ספר חדש אתמול|I bought a new book yesterday",
+"מים|water|mayim|אני רוצה כוס מים|I want a glass of water",
+"לחם|bread|lechem|הלחם הזה טרי מאוד|This bread is very fresh",
+"יום|day|yom|איזה יום יפה היום|What a nice day today",
+"לילה|night|layla|הלילה קר מאוד|Tonight is very cold",
+"בוקר|morning|boker|אני קם בבוקר מוקדם|I get up early in the morning",
+"ערב|evening|erev|בערב אנחנו אוכלים יחד|In the evening we eat together",
+"אוכל|food|ochel|האוכל כאן מצוין|The food here is excellent",
+"שולחן|table|shulchan|הספר על השולחן|The book is on the table",
+"כיסא|chair|kise|תשב על הכיסא|Sit on the chair",
+"דלת|door|delet|סגרתי את הדלת|I closed the door",
+"חלון|window|chalon|תפתח את החלון בבקשה|Open the window please",
+"עיר|city|ir|תל אביב היא עיר גדולה|Tel Aviv is a big city",
+"רחוב|street|rechov|הרחוב הזה שקט|This street is quiet",
+"עבודה|work, job|avoda|יש לי הרבה עבודה היום|I have a lot of work today",
+"חבר|friend|chaver|החבר שלי גר בחיפה|My friend lives in Haifa",
+"משפחה|family|mishpacha|המשפחה שלי גדולה|My family is big",
+"ילד|boy, child|yeled|הילד משחק בגינה|The boy is playing in the garden",
+"אישה|woman, wife|isha|האישה קוראת עיתון|The woman is reading a newspaper",
+"איש|man|ish|האיש הזה מורה|This man is a teacher",
+"מורה|teacher|more|המורה מסבירה את השיעור|The teacher explains the lesson",
+"שיעור|lesson, class|shiur|השיעור מתחיל בעוד עשר דקות|The lesson starts in ten minutes",
+"זמן|time|zman|אין לי זמן עכשיו|I have no time now",
+"כסף|money, silver|kesef|הכסף נמצא בארנק|The money is in the wallet",
+"מחיר|price|mechir|מה המחיר של זה|What is the price of this",
+"גדול|big, large|gadol|יש להם בית גדול|They have a big house",
+"קטן|small|katan|החתול קטן וחמוד|The cat is small and cute",
+"טוב|good|tov|זה רעיון טוב|That is a good idea",
+"רע|bad|ra|זה לא רע בכלל|That is not bad at all",
+"חדש|new|chadash|קניתי טלפון חדש|I bought a new phone",
+"ישן|old|yashan|הספר הזה ישן מאוד|This book is very old",
+"יפה|beautiful, nice|yafe|הנוף כאן יפה מאוד|The view here is very beautiful",
+"קשה|hard, difficult|kashe|המבחן היה קשה|The test was hard",
+"קל|easy, light|kal|התרגיל הזה קל|This exercise is easy",
+"מהר|fast, quickly|maher|הוא נוסע מהר מדי|He drives too fast",
+"לאט|slowly|le'at|תדבר לאט בבקשה|Speak slowly please",
+"לאכול|to eat|le'echol|אני אוהב לאכול בבית|I like to eat at home",
+"לשתות|to drink|lishtot|אני רוצה לשתות קפה|I want to drink coffee",
+"ללכת|to walk, to go|lalechet|אני אוהב ללכת ברגל|I like to walk on foot",
+"לבוא|to come|lavo|מתי אתה יכול לבוא|When can you come",
+"לראות|to see|lir'ot|רציתי לראות את הים|I wanted to see the sea",
+"לשמוע|to hear|lishmoa|אני לא יכול לשמוע אותך|I can't hear you",
+"לדבר|to speak|ledaber|אני לומד לדבר עברית|I am learning to speak Hebrew",
+"לקרוא|to read|likro|אני אוהב לקרוא בערב|I like to read in the evening",
+"לכתוב|to write|likhtov|אני צריך לכתוב מייל|I need to write an email",
+"ללמוד|to study, to learn|lilmod|אני צריך ללמוד למבחן|I need to study for the test",
+"לעבוד|to work|la'avod|אני עובד במשרד גדול|I work in a large office",
+"לקנות|to buy|liknot|אני רוצה לקנות לחם|I want to buy bread",
+"למכור|to sell|limkor|הם רוצים למכור את הבית|They want to sell the house",
+"לחשוב|to think|lachshov|אני צריך לחשוב על זה|I need to think about it",
+"לדעת|to know|la'da'at|אני רוצה לדעת מה קרה|I want to know what happened",
+"להבין|to understand|lehavin|קשה לי להבין את זה|It is hard for me to understand this",
+"לשאול|to ask|lish'ol|אפשר לשאול שאלה|May I ask a question",
+"לענות|to answer|la'anot|הוא לא רצה לענות|He did not want to answer",
+"לפגוש|to meet|lifgosh|אני רוצה לפגוש אותך מחר|I want to meet you tomorrow",
+"לחכות|to wait|lechakot|אנחנו צריכים לחכות כאן|We need to wait here",
+"לעזור|to help|la'azor|אפשר לעזור לך|Can I help you",
+"לאהוב|to love, to like|le'ehov|היא אוהבת את העבודה שלה|She loves her job",
+"שאלה|question|she'ela|יש לי שאלה אחת|I have one question",
+"תשובה|answer|teshuva|התשובה נכונה|The answer is correct",
+"בעיה|problem|be'aya|אין שום בעיה|There is no problem",
+"רעיון|idea|ra'ayon|זה רעיון מצוין|That is an excellent idea",
+"מילה|word|mila|מה הפירוש של המילה הזאת|What is the meaning of this word",
+"שפה|language|safa|עברית היא שפה יפה|Hebrew is a beautiful language",
+"מדינה|country, state|medina|ישראל היא מדינה קטנה|Israel is a small country",
+"ארץ|land|eretz|הארץ יפה באביב|The land is beautiful in spring",
+"עולם|world|olam|העולם גדול ויפה|The world is big and beautiful",
+"שמש|sun|shemesh|השמש זורחת בבוקר|The sun shines in the morning",
+"גשם|rain|geshem|יורד גשם היום|It is raining today",
+"חם|hot, warm|cham|בקיץ חם מאוד|In summer it is very hot",
+"קר|cold|kar|בחורף קר ורטוב|In winter it is cold and wet",
+"תמיד|always|tamid|הוא תמיד מאחר|He is always late",
+"לפעמים|sometimes|lif'amim|לפעמים אני הולך לעבודה ברגל|Sometimes I walk to work",
+"עכשיו|now|achshav|אני עסוק עכשיו|I am busy now",
+"מחר|tomorrow|machar|נתראה מחר|See you tomorrow",
+"אתמול|yesterday|etmol|אתמול ראיתי סרט|Yesterday I saw a movie",
+"כאן|here|kan|בוא תשב כאן|Come sit here",
+"שם|there|sham|הספרים שם על המדף|The books are there on the shelf",
+"מאוד|very|me'od|אני עייף מאוד|I am very tired",
+"אולי|maybe|ulai|אולי נלך לים מחר|Maybe we will go to the sea tomorrow",
+"כי|because|ki|אני נשאר בבית כי קר|I am staying home because it is cold",
+"אבל|but|aval|רציתי לבוא אבל לא יכולתי|I wanted to come but I could not",
+"גם|also, too|gam|גם אני רוצה לבוא|I also want to come",
+"עוד|more, still|od|אני רוצה עוד קפה|I want more coffee",
+"כבר|already|kvar|כבר אכלתי|I already ate",
+"קפה|coffee|kafe|הקפה כאן טעים מאוד|The coffee here is very tasty",
+"חלב|milk|chalav|הילד שותה כוס חלב|The boy drinks a glass of milk",
+"עוגה|cake|uga|אמא אפתה עוגה טעימה|Mom baked a tasty cake",
+"טעים|tasty|ta'im|המרק טעים מאוד|The soup is very tasty",
+"רעב|hungry|ra'ev|אני רעב מאוד|I am very hungry",
+"עייף|tired|ayef|אני עייף אחרי העבודה|I am tired after work",
+"שמח|happy, glad|sameach|אני שמח לראות אותך|I am glad to see you",
+"דרך|road, way|derech|הדרך לים ארוכה|The road to the sea is long",
+"אוטובוס|bus|otobus|האוטובוס מגיע בעוד חמש דקות|The bus arrives in five minutes",
+"תחנה|station, stop|tachana|התחנה קרובה לבית|The station is near the house",
+"אבא|dad|aba|אבא בבית עכשיו|Dad is home now",
+"אמא|mom|ima|אמא מכינה ארוחת ערב|Mom is making dinner",
+"אחות|sister|achot|האחות שלי גרה בחיפה|My sister lives in Haifa",
+"סבא|grandpa|saba|סבא שלי אוהב קפה|My grandpa loves coffee",
+"סבתא|grandma|savta|סבתא מבשלת מרק טוב|Grandma cooks good soup",
+"כלב|dog|kelev|הכלב רץ בגינה|The dog runs in the garden",
+"חתול|cat|chatul|החתול ישן על הספה|The cat sleeps on the sofa",
+"מכונית|car|mechonit|המכונית שלנו כחולה|Our car is blue",
+"טלפון|phone|telefon|הטלפון שלי על השולחן|My phone is on the table",
+"מחשב|computer|machshev|המחשב שלי איטי היום|My computer is slow today",
+"כחול|blue|kachol|הים כחול וקר|The sea is blue and cold",
+"ירוק|green|yarok|העץ הזה ירוק מאוד|This tree is very green",
+"צהוב|yellow|tsahov|הלימון הזה צהוב|This lemon is yellow",
+"לבן|white|lavan|החולצה שלי לבנה|My shirt is white",
+"שחור|black|shachor|הקפה שחור וחם|The coffee is black and hot",
+"שלוש|three|shalosh|יש לי שלוש אחיות|I have three sisters",
+"ארבע|four|arba|ארבע כוסות מים|Four glasses of water",
+"חמש|five|chamesh|חמש דקות בלבד|Only five minutes",
+"עשר|ten|eser|אני עובד עשר שעות ביום|I work ten hours a day",
+"ביצה|egg|beitza|ביצה אחת לארוחת בוקר|One egg for breakfast",
+"תפוח|apple|tapuach|התפוח הזה מתוק|This apple is sweet",
+"בננה|banana|banana|אני רוצה בננה|I want a banana",
+"אורז|rice|orez|אורז ועוף לארוחת צהריים|Rice and chicken for lunch",
+"בשר|meat|basar|אני לא אוכל בשר|I do not eat meat",
+"פרי|fruit|pri|פרי טרי כל יום|Fresh fruit every day",
+"מרק|soup|marak|המרק חם מאוד|The soup is very hot",
+"מתוק|sweet|matok|העוגה מתוקה מאוד|The cake is very sweet",
+"מלח|salt|melach|תן לי מלח בבקשה|Give me salt please",
+"סוכר|sugar|sukar|קפה בלי סוכר|Coffee without sugar",
+"יין|wine|yayin|כוס יין אדום|A glass of red wine",
+"בירה|beer|bira|בירה קרה בבקשה|A cold beer please",
+"יד|hand|yad|היד שלי כואבת|My hand hurts",
+"ראש|head|rosh|הראש שלי כואב|My head hurts",
+"לב|heart|lev|הלב שלי שמח|My heart is happy",
+"רגל|foot, leg|regel|הרגל שלי כואבת|My leg hurts",
+"ים|sea|yam|הים קר היום|The sea is cold today",
+"הר|mountain|har|ההר גבוה מאוד|The mountain is very tall",
+"גבוה|tall, high|gavoha|הבניין גבוה|The building is tall",
+"בניין|building|binyan|הבניין ליד התחנה|The building is next to the station",
+"גן|garden, kindergarten|gan|הילדים בגן עכשיו|The kids are at kindergarten now",
+"שוק|market|shuk|אני קונה פירות בשוק|I buy fruit at the market",
+"חנות|shop|chanut|החנות סגורה היום|The shop is closed today",
+"מסעדה|restaurant|misada|המסעדה הזאת טובה|This restaurant is good",
+"מלון|hotel|malon|המלון ליד הים|The hotel is by the sea",
+"חוף|beach|chof|החוף יפה בבוקר|The beach is beautiful in the morning",
+"שבוע|week|shavua|שבוע טוב|Have a good week",
+"שנה|year|shana|שנה טובה|Happy new year",
+"חודש|month|chodesh|עבר חודש|A month has passed",
+"שעה|hour|sha'a|שעה אחת בלבד|Only one hour",
+"דקה|minute|daka|תחכה דקה אחת|Wait one minute",
+"היום|today|hayom|היום חם מאוד|It is very hot today",
+"צהריים|noon|tsohoraim|אנחנו אוכלים בצהריים|We eat at noon",
+"לרוץ|to run|laruts|אני אוהב לרוץ בבוקר|I like to run in the morning",
+"לשחק|to play|lesachek|הילדים אוהבים לשחק|The kids like to play",
+"לשיר|to sing|lashir|היא אוהבת לשיר|She likes to sing",
+"לרקוד|to dance|lirkod|אנחנו אוהבים לרקוד|We like to dance",
+"לישון|to sleep|lishon|אני רוצה לישון|I want to sleep",
+"לפתוח|to open|liftoach|תפתח את הדלת|Open the door",
+"לסגור|to close|lisgor|תסגור את החלון|Close the window",
+"לתת|to give|latet|אני רוצה לתת לך מתנה|I want to give you a gift",
+"לקחת|to take|lakachat|תקח את הספר|Take the book",
+"לשלוח|to send|lishloach|אני רוצה לשלוח הודעה|I want to send a message",
+"לבשל|to cook|levashel|אבא אוהב לבשל|Dad likes to cook",
+"לטייל|to hike, to stroll|letayel|אנחנו אוהבים לטייל|We like to hike",
+"לגור|to live, reside|lagur|אני גר בתל אביב|I live in Tel Aviv",
+"לשכוח|to forget|lishkoach|אל תשכח את המפתח|Do not forget the key",
+"לזכור|to remember|lizkor|אני לא זוכר|I do not remember",
+"להתחיל|to begin|lehatchil|בואו נתחיל|Let us begin",
+"לסיים|to finish|lesayem|אני רוצה לסיים היום|I want to finish today",
+"לשלם|to pay|leshalem|אני רוצה לשלם|I want to pay",
+"לנקות|to clean|lenakot|צריך לנקות את הבית|We need to clean the house",
+"חזק|strong|chazak|הוא חזק מאוד|He is very strong",
+"נקי|clean|naki|החדר נקי|The room is clean",
+"פשוט|simple|pashut|השאלה פשוטה|The question is simple",
+"חשוב|important|chashuv|זה חשוב מאוד|This is very important",
+"מעניין|interesting|me'anyen|הספר מעניין|The book is interesting",
+"מסוכן|dangerous|mesukan|הדרך מסוכנת|The road is dangerous",
+"זול|cheap|zol|זה זול מאוד|This is very cheap",
+"יקר|expensive|yakar|המלון יקר|The hotel is expensive",
+"פתוח|open|patuach|החנות פתוחה עכשיו|The shop is open now",
+"סגור|closed|sagur|הדלת סגורה|The door is closed",
+"מוכן|ready|muchan|אני מוכן|I am ready",
+"נכון|correct, right|nachon|זה נכון|That is right",
+"אני|I|ani|אני כאן|I am here",
+"אתה|you (m)|atah|אתה מדבר עברית|You speak Hebrew",
+"הוא|he|hu|הוא מורה|He is a teacher",
+"היא|she|hi|היא רופאה|She is a doctor",
+"אנחנו|we|anachnu|אנחנו חברים|We are friends",
+"כן|yes|ken|כן בבקשה|Yes please",
+"איפה|where|eifo|איפה הספר|Where is the book",
+"למה|why|lama|למה לא|Why not",
+"מתי|when|matai|מתי אתה בא|When are you coming",
+"איך|how|eich|איך אומרים תודה|How do you say thanks",
+"כמה|how much|kama|כמה זה עולה|How much does it cost",
+"עם|with|im|אני בא עם חברים|I am coming with friends",
+"בלי|without|bli|אני לא יכול בלי קפה|I cannot manage without coffee",
+"מפתח|key|mafteach|איפה המפתח שלי|Where is my key",
+"מתנה|gift|matana|תודה על המתנה|Thanks for the gift",
+"מכתב|letter|michtav|המכתב הגיע בדואר|The letter came in the mail",
+"הודעה|message|hoda'a|קיבלתי הודעה חדשה|I received a new message",
+"שיר|song, poem|shir|השיר הזה יפה|This song is beautiful",
+"סרט|movie|seret|הסרט היה טוב|The movie was good",
+"מוזיקה|music|muzika|אני אוהב מוזיקה|I love music",
+"כדור|ball|kadur|הילד זורק כדור|The boy throws a ball",
+"רופא|doctor|rofe|הרופא אמר שאני בסדר|The doctor said I am fine",
+"בסדר|okay, all right|beseder|הכל בסדר|Everything is okay",
+"שמיים|sky|shamayim|השמיים כחולים היום|The sky is blue today",
+"עץ|tree|etz|העץ גבוה|The tree is tall",
+"פרח|flower|perach|הפרח הזה אדום|This flower is red",
+"נהר|river|nahar|הנהר ארוך|The river is long",
+"שלג|snow|sheleg|יש שלג על ההר|There is snow on the mountain",
+"רוח|wind|ruach|יש רוח חזקה|There is a strong wind",
+"ירח|moon|yareach|הירח יפה הלילה|The moon is beautiful tonight",
+"כוכב|star|kochav|אפשר לראות כוכב בשמיים|You can see a star in the sky"
+];
+const WH = ['מה','איפה','מתי','איך','כמה','למה','מי'];
+function isQuestion(sh){
+  const w = sh.split(' '), f = (w[0] === 'סליחה' || w[0] === 'שלום') ? w[1] : w[0];
+  return WH.includes(f) || sh === 'אפשר לשאול שאלה' || sh === 'אפשר לעזור לך';
+}
+const DECK = DECK_RAW.map(s => { const [he,en,tr,sh,se] = s.split('|'); const q = isQuestion(sh); return {he,en,tr,sh,se,q,end:q ? '?' : '.'}; });
+const BY_HE = Object.fromEntries(DECK.map(d => [d.he, d]));
+
+/* ---------- Keyboard (standard Israeli layout) ---------- */
+const ROWS = [
+  [['KeyQ','/','Q','pinky'],['KeyW',"'",'W','ring'],['KeyE','ק','E','middle'],['KeyR','ר','R','index'],['KeyT','א','T','index'],['KeyY','ט','Y','index'],['KeyU','ו','U','index'],['KeyI','ן','I','middle'],['KeyO','ם','O','ring'],['KeyP','פ','P','pinky']],
+  [['KeyA','ש','A','pinky'],['KeyS','ד','S','ring'],['KeyD','ג','D','middle'],['KeyF','כ','F','index'],['KeyG','ע','G','index'],['KeyH','י','H','index'],['KeyJ','ח','J','index'],['KeyK','ל','K','middle'],['KeyL','ך','L','ring'],['Semicolon','ף',';','pinky'],['Quote',',',"'",'pinky']],
+  [['KeyZ','ז','Z','pinky'],['KeyX','ס','X','ring'],['KeyC','ב','C','middle'],['KeyV','ה','V','index'],['KeyB','נ','B','index'],['KeyN','מ','N','index'],['KeyM','צ','M','index'],['Comma','ת',',','middle'],['Period','ץ','.','ring'],['Slash','.','/','pinky']]
+];
+const CODE2CH = {}; const CH2KEY = {};
+ROWS.flat().forEach(k => { CODE2CH[k[0]] = k[1]; CH2KEY[k[1]] = k; });
+const NUMROW = [['Digit1','1','1','pinky'],['Digit2','2','2','ring'],['Digit3','3','3','middle'],['Digit4','4','4','index'],['Digit5','5','5','index'],['Digit6','6','6','index'],['Digit7','7','7','index'],['Digit8','8','8','middle'],['Digit9','9','9','ring'],['Digit0','0','0','pinky']];
+NUMROW.forEach(k => { CODE2CH[k[0]] = k[1]; CH2KEY[k[1]] = k; });
+const CODEINFO = {}; ROWS.flat().concat(NUMROW).forEach(k => { CODEINFO[k[0]] = k; });
+const SHIFTED = {'?':['Slash','L'], '"':['Quote','L'], ':':['Semicolon','L'], '!':['Digit1','R']};
+const SHIFTMAP = {}; Object.keys(SHIFTED).forEach(ch => { SHIFTMAP[SHIFTED[ch][0]] = ch; });
+CODE2CH.Space = ' ';
+const FINGER = {
+  pinky:'pinky', ring:'ring finger', middle:'middle finger', index:'index finger', thumb:'thumb'
+};
+function handOf(code){ return 'QWERTASDFGZXCVB'.split('').some(c => code === 'Key'+c) || /^Digit[1-5]$/.test(code) ? 'left' : 'right'; }
+
+/* ---------- State and storage ---------- */
+const KEY = 'ivritkeys.v1';
+const DEF = { log:[], keys:{}, seen:{}, game:{}, rain:{}, speed:{}, course:{}, courseV:3, set:{guide:'help', kbd:'ansi', punct:'off'} };
+let store = load();
+function migrate(o){
+  if(o.courseV === 2){ const c = {}; Object.keys(o.course || {}).forEach(k => { const i = +k; c[i >= 12 ? i + 2 : i] = o.course[k]; }); o.course = c; }
+  else if(o.courseV !== 3) o.course = {};
+  o.courseV = 3; return o;
+}
+function load(){
+  try { const raw = localStorage.getItem(KEY); if(raw){ const o = migrate(JSON.parse(raw)); return Object.assign(structuredClone(DEF), o, {set:Object.assign({}, DEF.set, o.set)}); } } catch(e){}
+  return structuredClone(DEF);
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
+const avg = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : 0;
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isTyping = m => m === 'k' || m === 's' || m === 't';
+const isHeb = c => c >= 'א' && c <= 'ת';
+
+/* ---------- Word bank (extra real words for drills) ---------- */
+const BANK_RAW = [
+"של|of","כל|all, every","גל|wave","גג|roof","דג|fish","חג|holiday","עד|until","יד|hand","דם|blood","עם|with","ים|sea","פה|mouth, here","זה|this","הם|they","מה|what","מי|who","תה|tea","נר|candle","עץ|tree","אב|father (formal)","אם|mother (formal)","בן|son","בת|daughter","גן|garden","כן|yes","שן|tooth","אל|to","לא|no, not","או|or","אף|nose","אז|then","יש|there is","אין|there is not","הוא|he","היא|she","אתה|you (m.)","את|you (f.)","אני|I","אנחנו|we","הן|they (f., formal)",
+"דלי|bucket","כלי|vessel, tool","כלל|rule","עגל|calf","גלגל|wheel","דבש|honey","זהב|gold","בגד|garment","אבא|dad","אמא|mom","סבא|grandpa","סבתא|grandma","ספה|sofa","ראש|head","אור|light","רוח|wind","ורד|rose","חדר|room","אורח|guest","קול|voice","פיל|elephant","שקל|shekel","שנה|year","צבע|color","חצי|half","פרח|flower","אפרח|chick","שלג|snow","ענן|cloud","הר|mountain","נהר|river","שדה|field","גבעה|hill","כפר|village","כביש|road","מכונית|car","רכבת|train","מטוס|airplane","אופניים|bicycle","מיטה|bed","מטבח|kitchen","סלון|living room","גינה|yard","מחשב|computer","מקלדת|keyboard","מסך|screen","עכבר|mouse","עט|pen","עיפרון|pencil","דף|page","כיתה|classroom","תלמיד|student",
+"אדום|red","כחול|blue","ירוק|green","צהוב|yellow","לבן|white","שחור|black","סגול|purple","כתום|orange","ורוד|pink","חום|brown",
+"אחת|one","שתיים|two","שלוש|three","ארבע|four","חמש|five","שש|six","שבע|seven","שמונה|eight","תשע|nine","עשר|ten",
+"אח|brother","אחות|sister","דוד|uncle","דודה|aunt",
+"גבינה|cheese","ביצה|egg","תפוח|apple","בננה|banana","מרק|soup","אורז|rice","בשר|meat","ירק|vegetable","פרי|fruit",
+"ארוך|long","קצר|short","מהיר|fast","איטי|slow","עצוב|sad",
+"לשבת|to sit","לעמוד|to stand","לרוץ|to run","לקפוץ|to jump","לשחק|to play","לצחוק|to laugh","לשיר|to sing","לרקוד|to dance","לישון|to sleep","לנסוע|to travel","לפתוח|to open","לסגור|to close","לתת|to give","לקחת|to take"
+];
+const GLOSS = {};
+DECK.forEach(d => { GLOSS[d.he] = d.en; });
+BANK_RAW.forEach(r => { const [he, en] = r.split('|'); if(!GLOSS[he]) GLOSS[he] = en; });
+const ALLW = Object.keys(GLOSS);
+const CATS = {
+  'Colors':['אדום','כחול','ירוק','צהוב','לבן','שחור','סגול','כתום','ורוד','חום'],
+  'Numbers':['אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר'],
+  'Family':['אבא','אמא','סבא','סבתא','אח','אחות','דוד','דודה','בן','בת','משפחה','חבר'],
+  'Food and drink':['לחם','חלב','עוגה','קפה','מרק','תה','מים','גבינה','ביצה','תפוח','בננה','אורז','בשר','ירק','פרי','דבש'],
+  'Around the house':['בית','חדר','דלת','חלון','שולחן','כיסא','מיטה','מטבח','סלון','גינה','ספה','גג'],
+  'Nature':['שמש','גשם','רוח','שלג','ענן','הר','נהר','שדה','גבעה','פרח','עץ','ים','ארץ','ורד'],
+  'Doing words':['לשבת','לעמוד','לרוץ','לקפוץ','לשחק','לצחוק','לשיר','לרקוד','לישון','לנסוע','לפתוח','לסגור','לתת','לקחת','לאכול','לשתות','ללכת','לבוא','לראות','לשמוע'],
+  'Describing words':['גדול','קטן','טוב','רע','חדש','ישן','יפה','קשה','קל','חם','קר','ארוך','קצר','מהיר','איטי','עצוב','שמח','עייף','רעב','טעים']
+};
+const BIGRAMS = ['לא','את','של','על','ים','ות','מה','כל','אל','הי','בי','רי','תי','ני','וא','או','אי','יו','ור','לי','מי','הו','שר','בר','כם','תם','אם','הם'];
+
+/* ---------- Touch-typing course ---------- */
+const PASS_ACC = 95;
+const LESSONS = [
+  {t:'Home row, left hand', keys:'שדגכ', goal:6, tip:'Rest your left fingers on ש ד ג כ, pinky to index, and both thumbs on the space bar. Look at the text, not the keyboard. Accuracy first: speed comes later.'},
+  {t:'Home row, right hand', keys:'חלךף', goal:8, tip:'Right fingers rest on ח ל ך ף. Your index fingers sit on כ and ח, the keys with small bumps, so you can find home without looking.'},
+  {t:'Home row, index reaches', keys:'עי', goal:10, tip:'Reach sideways with your index fingers: left index to ע, right index to י. Return to the home row after every press. Now the whole home row gives you real words.'},
+  {t:'Top row, index fingers', keys:'ראטו', goal:10, tip:'Reach up from the home row with your index fingers: ר and א on the left, ט and ו on the right. These are some of the most common Hebrew letters.'},
+  {t:'Top row, middle, ring and pinky', keys:'קןםפ', goal:11, tip:'ק is left middle. On the right: ן middle, ם ring, פ pinky. ן and ם only appear at the end of a word.'},
+  {t:'Bottom row, left hand', keys:'זסבהנ', goal:12, tip:'Curl your fingers down: ז pinky, ס ring, ב middle, and ה and נ with the index.'},
+  {t:'Bottom row, right hand', keys:'מצתץ', goal:12, tip:'מ and צ with the right index, ת with the middle finger, ץ with the ring finger. After this lesson you know every letter.'},
+  {t:'Finger travel', keys:'', tag:'columns', goal:14, kind:'travel', tip:'Each finger covers a column: up, home, down. Drill each column, then use them together in words.'},
+  {t:'Hand rhythm and common pairs', keys:'', tag:'pairs', goal:15, kind:'pairs', tip:'Hebrew alternates hands a lot. Practise the most common letter pairs and words that bounce between your hands.'},
+  {t:'Weak-key workout', keys:'', tag:'your weak keys', goal:15, kind:'weak', tip:'Built from the keys you miss most. Until you have some data it uses the hardest reaches.'},
+  {t:'Everyday words', keys:'', tag:'vocabulary', goal:16, kind:'words', tip:'Words grouped by topic. After each line you will see what the words mean.'},
+  {t:'Sentences', keys:'', tag:'sentences', goal:20, kind:'sent', tip:'Full sentences with spaces. Keep a steady rhythm rather than rushing.'},
+  {t:'Punctuation', keys:'', tag:'. , ? ! " \'', goal:14, kind:'punct', tip:'Period and comma live under your right pinky: the period is the bottom-right key, the comma is the key after ף. For ? ! and " hold Shift with your opposite pinky. The apostrophe is the key left of ק, typed with your left ring finger.'},
+  {t:'Numbers', keys:'', tag:'digits', goal:12, kind:'nums', tip:'The number row: 1 to 5 on your left hand, 6 to 0 on your right. Reach up from the home row and come straight back. For a colon in a time like 8:30 hold Shift and press ף.'},
+  {t:'Speed building', keys:'', tag:'paragraphs', goal:25, kind:'speed', tip:'Longer lines of two sentences each. Stay relaxed and keep your eyes ahead of your fingers.'}
+];
+const ALL_LETTERS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת';
+const NF = {'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'};
+const FINALS = 'ךםןףץ';
+const ANCHOR = {'ק':'ג','ר':'כ','א':'ע','ט':'י','ו':'ח','ן':'ל','ם':'ך','פ':'ף','ז':'ש','ס':'ד','ב':'ג','ה':'כ','נ':'ע','מ':'י','צ':'ח','ת':'ל','ץ':'ך'};
+const HOME = 'שדגכעיחלךף';
+function lessonSet(i){ if(i >= 7) return ALL_LETTERS; return LESSONS.slice(0, i+1).map(l => l.keys).join(''); }
+function prevSet(i){ return i === 0 ? '' : LESSONS.slice(0, i).map(l => l.keys).join(''); }
+function pseudoWord(set, hot){
+  const body = set.filter(c => !FINALS.includes(c)), fin = set.filter(c => FINALS.includes(c));
+  const len = 3 + Math.floor(Math.random()*3); let w = '';
+  for(let i = 0; i < len; i++){
+    const last = i === len-1;
+    if(last && fin.length && Math.random() < 0.4){ const hf = hot.filter(h => FINALS.includes(h)); w += (hf.length && Math.random() < .7) ? pick(hf) : pick(fin); continue; }
+    let pool = hot.length && Math.random() < 0.55 ? hot.filter(c => !FINALS.includes(c)) : body;
+    if(!pool.length) pool = body;
+    let ch = pick(pool);
+    if(last && NF[ch]){ if(set.includes(NF[ch])) ch = NF[ch]; else { const alt = body.filter(c => !NF[c]); if(alt.length) ch = pick(alt); } }
+    w += ch;
+  }
+  return w;
+}
+function pseudoLine(set, hot){ const out = []; let n = 0; while(n < 26){ const w = pseudoWord(set, hot || []); out.push(w); n += w.length + 1; } return out.join(' '); }
+function repLine(keys){ return keys.slice(0,5).map(c => c+c+c+' '+c+c+c).join(' '); }
+function altLine(keys){
+  if(keys.length < 2) return repLine(keys);
+  const g = []; for(let i = 0; i < keys.length && g.length < 8; i++){ const a = keys[i], b = keys[(i+1)%keys.length]; g.push(a+b+a+b); }
+  return g.concat(g.slice(0,3).map(x => x.split('').reverse().join(''))).join(' ');
+}
+function reachLine(keys, pool){
+  const g = [];
+  keys.forEach(n => {
+    const others = pool.filter(x => x !== n && !FINALS.includes(x));
+    const a = (ANCHOR[n] && pool.includes(ANCHOR[n])) ? ANCHOR[n] : pick(others.length ? others : pool.filter(x => x !== n));
+    g.push(n+a+n+a, a+n+a+n);
+  });
+  while(g.length < 6) g.push(g[g.length - 2]);
+  return shuffle(g).slice(0, 7).join(' ');
+}
+function pairLine(a, b){
+  const out = []; let n = 0;
+  while(n < 28){ const x = pick(a), y = pick(b); const p = Math.random() < .5 ? x + y : y + x; if(p[0] === p[1]) continue; out.push(p + ' ' + p); n += 6; }
+  return out.join(' ');
+}
+function fitWords(set, hot){
+  const fit = ALLW.filter(w => w.split('').every(c => set.includes(c)));
+  if(!hot || !hot.length) return fit;
+  const hw = fit.filter(w => w.split('').some(c => hot.includes(c)));
+  return hw.length >= 4 ? hw.concat(fit.filter(w => !hw.includes(w)).slice(0, Math.floor(hw.length / 2))) : fit;
+}
+function packWords(list, n, maxLen){
+  maxLen = maxLen || 30;
+  const lines = []; let pool = shuffle(list), idx = 0;
+  for(let k = 0; k < n; k++){
+    let line = '';
+    for(;;){
+      if(idx >= pool.length){ pool = shuffle(list); idx = 0; }
+      const w = pool[idx];
+      if(line && line.length + 1 + w.length > maxLen) break;
+      line = line ? line + ' ' + w : w; idx++;
+      if(line.length >= maxLen - 2) break;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function handAlt(w){ let alt = 0; for(let i = 1; i < w.length; i++){ const a = CH2KEY[w[i-1]], b = CH2KEY[w[i]]; if(a && b && handOf(a[0]) !== handOf(b[0])) alt++; } return w.length > 1 ? alt / (w.length - 1) : 0; }
+function weakKeys(){
+  const w = Object.entries(store.keys).filter(([k,v]) => v.n >= 5 && ALL_LETTERS.includes(k)).map(([k,v]) => [k, v.e / v.n]).sort((a,b) => b[1]-a[1]).slice(0,6).filter(x => x[1] > 0).map(x => x[0]);
+  return w.length >= 3 ? w : 'עאןםצץ'.split('').slice(0,6);
+}
+const L_ = (stage, lines) => lines.map(text => ({stage, text}));
+const QS = [['מה שלומך?','How are you?'],['איפה התחנה?','Where is the station?'],['כמה זה עולה?','How much does it cost?'],['מתי אתה בא?','When are you coming?'],['למה לא?','Why not?'],['איך אומרים תודה?','How do you say thanks?'],['אפשר לשאול שאלה?','May I ask a question?'],['מה השעה?','What time is it?'],['אתה מדבר עברית?','Do you speak Hebrew?'],['יש לך זמן?','Do you have time?'],['מה נשמע?','What is up?'],['איפה השירותים?','Where is the restroom?']];
+const XS = [['יופי!','Great!'],['מצוין!','Excellent!'],['בהצלחה!','Good luck!'],['תודה רבה!','Thank you very much!'],['שבת שלום!','Shabbat shalom!'],['מזל טוב!','Congratulations!'],['בוקר טוב!','Good morning!'],['ברוכים הבאים!','Welcome!'],['כל הכבוד!','Well done!'],['נסיעה טובה!','Have a good trip!'],['יום הולדת שמח!','Happy birthday!']];
+const APOS = [["ג'ינס",'jeans'],["צ'יפס",'fries'],["ז'קט",'jacket'],["ג'ירפה",'giraffe'],["צ'אט",'chat'],['חו"ל','abroad'],['ארה"ב','the USA'],['צה"ל','the IDF'],['ד"ר כהן','Dr. Cohen']];
+const QUOTES = [['הוא אמר "שלום"','He said "hello"'],['היא שאלה "איפה זה?"','She asked "where is it?"'],['הוא כתב "תודה רבה"','He wrote "thank you very much"']];
+const NUMS = [['יש לי 3 אחיות','I have 3 sisters'],['אני בן 30','I am 30 years old'],['אני גר בקומה 4','I live on the 4th floor'],['חדר 204 בקומה 2','Room 204 on the 2nd floor'],['קו 18 מגיע בעוד 5 דקות','Line 18 arrives in 5 minutes'],['זה עולה 25 שקלים','It costs 25 shekels'],['נפגשים בשעה 13:30','We meet at 13:30'],['השעה 8:15 בבוקר','It is 8:15 in the morning'],['הטלפון שלי 052 1234567','My phone number is 052 1234567'],['יש לי 2 ילדים','I have 2 kids'],['הכל עולה 100 שקל','It all costs 100 shekels'],['המבחן מתחיל בשעה 10:00','The test starts at 10:00']];
+function digitLine(pool, groups){ const out = []; for(let g = 0; g < groups; g++){ const n = 2 + Math.floor(Math.random() * 3); let w = ''; for(let k = 0; k < n; k++) w += pick(pool); out.push(w); } return out.join(' '); }
+function lessonPlan(i){
+  const L = LESSONS[i], kind = L.kind;
+  const all = ALL_LETTERS.split('');
+  if(kind === 'punct'){
+    const nouns = shuffle(['קפה','חלב','לחם','מים','גבינה','ביצה','תפוח','עוגה']);
+    const ss = shuffle(DECK).filter(d => !d.q).slice(0, 2);
+    const qs = shuffle(QS).slice(0, 3), xs = shuffle(XS).slice(0, 3), ap = shuffle(APOS);
+    const pl = [];
+    L_('Period and comma', ['. , . , . , . ,', 'לא. כן, לא. כן, לא. כן,', nouns.slice(0, 4).join(', ') + '.', nouns.slice(4).join(', ') + '.']).forEach(x => pl.push(x));
+    ss.forEach(d => pl.push({stage:'Sentences with a period', text:d.sh + '.', en:d.se}));
+    pl.push({stage:'Question marks (hold Shift)', text:'? . ? . ? .'});
+    qs.forEach(q => pl.push({stage:'Question marks (hold Shift)', text:q[0], en:q[1]}));
+    pl.push({stage:'Exclamation marks (hold Shift)', text:'! ! . ! ! .'});
+    xs.forEach(x => pl.push({stage:'Exclamation marks (hold Shift)', text:x[0], en:x[1]}));
+    pl.push({stage:'Apostrophe and quotes', text:ap.slice(0, 3).map(a => a[0]).join(' '), en:ap.slice(0, 3).map(a => a[1]).join(', ')});
+    pl.push({stage:'Apostrophe and quotes', text:ap.slice(3, 6).map(a => a[0]).join(' '), en:ap.slice(3, 6).map(a => a[1]).join(', ')});
+    shuffle(QUOTES).slice(0, 2).forEach(q => pl.push({stage:'Apostrophe and quotes', text:q[0], en:q[1]}));
+    return pl.concat(pl.slice(-2).map(x => ({...x, stage:'Same lines, faster'})));
+  }
+  if(kind === 'nums'){
+    const L5 = '12345'.split(''), R5 = '67890'.split(''), ALL = '1234567890'.split('');
+    const ns = shuffle(NUMS);
+    const pl = [];
+    for(let k = 0; k < 2; k++) pl.push({stage:'Left-hand digits', text:digitLine(L5, 6)});
+    for(let k = 0; k < 2; k++) pl.push({stage:'Right-hand digits', text:digitLine(R5, 6)});
+    for(let k = 0; k < 2; k++) pl.push({stage:'Both hands', text:digitLine(ALL, 6)});
+    ns.slice(0, 7).forEach(n => pl.push({stage:'Numbers in sentences', text:n[0], en:n[1]}));
+    return pl.concat(ns.slice(0, 2).map(n => ({stage:'Same lines, faster', text:n[0], en:n[1]})));
+  }
+  if(kind === 'sent'){
+    const ss = shuffle(DECK).slice(0, 10).sort((a, b) => a.sh.length - b.sh.length).map(d => ({text:d.sh, en:d.se}));
+    return ss.map(x => ({stage:'Sentences', ...x})).concat(ss.slice(0, 2).map(x => ({stage:'Same lines, faster', ...x})));
+  }
+  if(kind === 'speed'){
+    const ss = shuffle(DECK); const prs = [];
+    for(let k = 0; k < 8; k++) prs.push([ss[2*k], ss[2*k + 1]]);
+    prs.sort((a, b) => (a[0].sh.length + a[1].sh.length) - (b[0].sh.length + b[1].sh.length));
+    return prs.map(pr => ({stage:'Paragraph lines', text:pr[0].sh + pr[0].end + ' ' + pr[1].sh + pr[1].end, en:pr[0].se + '. ' + pr[1].se}));
+  }
+  if(kind === 'words'){
+    const names = shuffle(Object.keys(CATS)).slice(0, 7);
+    const plan = [];
+    names.forEach(n => { plan.push({stage: n, text: shuffle(CATS[n]).slice(0, 5).join(' ')}); });
+    return plan.concat(L_('Same lines, faster', plan.slice(0, 2).map(p => p.text)));
+  }
+  if(kind === 'travel'){
+    const left = ['שז','דס','גקב','כרה','עאנ'], right = ['טימ','וחצ','ןלת','םךץ','פף'];
+    const colLine = cols => { const g = cols.map(c => { const rev = c.split('').reverse().join(''); return c + ' ' + rev + ' ' + c; }); return g.slice(0, 3).join(' '); };
+    const lines = [colLine(left.slice(0,3)), colLine(left.slice(2)), colLine(shuffle(left)), colLine(right.slice(0,3)), colLine(right.slice(2)), colLine(shuffle(right))];
+    const words = fitWords(ALL_LETTERS.split(''), null); const wl = packWords(words, 4);
+    return L_('Finger columns', lines).concat(L_('Both hands together', [pairLine(left.join('').split(''), right.join('').split('')), pairLine(left.join('').split(''), right.join('').split(''))]), L_('Real words', wl), L_('Same lines, faster', wl.slice(0, 2)));
+  }
+  if(kind === 'pairs'){
+    const bl = [0,1,2].map(() => shuffle(BIGRAMS).slice(0, 5).map(b => b + ' ' + b).join(' '));
+    const rhythm = ALLW.filter(w => w.length >= 3 && handAlt(w) >= 0.6);
+    const rl = packWords(rhythm.length >= 6 ? rhythm : ALLW, 4);
+    const rest = packWords(ALLW.filter(w => w.length >= 2), 2);
+    return L_('Common pairs', bl).concat(L_('Words that alternate hands', rl), L_('Mixed words', rest), L_('Same lines, faster', rl.slice(0, 2)));
+  }
+  if(kind === 'weak'){
+    const hot = weakKeys(), others = all.filter(c => !hot.includes(c) && !FINALS.includes(c));
+    const wl = packWords(fitWords(all, hot), 4);
+    return L_('Your weak keys', [repLine(hot), altLine(hot), reachLine(hot, all)]).concat(L_('Weak keys with the rest', [pairLine(hot, others), pairLine(hot, others)]), L_('Words with those keys', wl), L_('Same lines, faster', wl.slice(0, 2)));
+  }
+  // key-introduction lessons
+  const nw = L.keys.split(''), pv = prevSet(i).split('').filter(Boolean), set = lessonSet(i).split('');
+  const plan = [];
+  if(pv.length){
+    const pw = fitWords(pv, null);
+    const warm = pw.length >= 4 ? packWords(pw, 2) : [pseudoLine(pv), pseudoLine(pv)];
+    plan.push(...L_('Warm-up: earlier keys', warm));
+  }
+  plan.push(...L_('New keys', [repLine(nw), altLine(nw), reachLine(nw, set)]));
+  const mixA = pv.length ? pv : nw;
+  plan.push(...L_('Mix them in', [pairLine(nw, mixA), pairLine(nw, mixA), pseudoLine(set, nw)]));
+  const words = fitWords(set, nw);
+  let wl;
+  if(words.length >= 4) wl = L_('Real words', packWords(words, 3));
+  else wl = L_('More patterns', [pseudoLine(set, nw), pseudoLine(set, nw), pseudoLine(set, nw)]);
+  plan.push(...wl, ...L_('Same lines, faster', wl.slice(0, 2).map(x => x.text)));
+  return plan;
+}
+function nextLesson(){ for(let i = 0; i < LESSONS.length; i++) if(!(store.course[i] && store.course[i].passed)) return i; return LESSONS.length - 1; }
+function glossFor(text){
+  const seen = new Set(), out = [];
+  text.replace(/[.,?!:"]/g, ' ').split(' ').forEach(w => { if(!seen.has(w) && GLOSS[w]){ seen.add(w); out.push({he:w, en:GLOSS[w]}); } });
+  return out.slice(0, 6);
+}
+
+/* ---------- Lesson and sentence sessions ---------- */
+let view = 'home', sess = null, G = null, tickId = null;
+const app = document.getElementById('app');
+
+function startSession(mode, lesson){
+  stopGame(); stopRain(); G = null; R = null; SP = null;
+  let queue;
+  if(mode === 'k'){
+    if(lesson === undefined || isNaN(lesson)) lesson = nextLesson();
+    queue = lessonPlan(lesson).map((l, n) => ({id:'k'+n, text:l.text, stage:l.stage, en:l.en}));
+    sess = {mode, lesson, queue, i:0, results:[]};
+  } else {
+    queue = shuffle(DECK).slice(0, 8).map(w => ({id:w.he}));
+    sess = {mode, queue, i:0, results:[]};
+  }
+  view = 'session'; newItem(); if(document.activeElement) document.activeElement.blur(); render();
+}
+function cur(){ return sess.queue[sess.i]; }
+function newItem(){ sess.c = {pos:0, errors:0, firstAt:null, done:false, flash:0, cpm:null, errAt:0}; }
+function target(){ const q = cur(); if(sess.mode === 'k') return q.text; const d = BY_HE[q.id]; return store.set.punct === 'on' ? d.sh + d.end : d.sh; }
+function typeChar(ch){
+  const c = sess.c; if(c.done) return;
+  const tg = target(); if(c.firstAt === null) c.firstAt = Date.now();
+  const want = tg[c.pos];
+  const ks = (store.keys[want] = store.keys[want] || {n:0,e:0});
+  ks.n++;
+  if(ch === want){ c.pos++; c.errAt = 0; c.flash = 0; c.last = null; if(c.pos >= tg.length) finishTyping(); }
+  else { ks.e++; c.errors++; c.errAt++; c.flash = Date.now(); c.last = {got:ch, want}; }
+  save(); render();
+}
+function finishTyping(){
+  const c = sess.c, q = cur(), tg = target();
+  c.done = true;
+  const sec = Math.max(0.3, (Date.now() - c.firstAt) / 1000);
+  c.cpm = Math.round(tg.length / sec * 60);
+  sess.results.push({id:q.id, len:tg.length, errors:c.errors, sec});
+}
+function nextItem(){ sess.i++; if(sess.i >= sess.queue.length){ endSession(); return; } newItem(); render(); }
+function endSession(){
+  const r = sess.results, mode = sess.mode;
+  const L = r.reduce((a,x) => a + x.len, 0), E = r.reduce((a,x) => a + x.errors, 0), T = r.reduce((a,x) => a + x.sec, 0);
+  const rec = {d:Date.now(), mode, n:r.length, cpm:Math.round(L / T * 60), acc:Math.round(100 * L / (L + E))};
+  if(mode === 'k'){
+    rec.lesson = sess.lesson; rec.passed = rec.acc >= PASS_ACC && rec.cpm / 5 >= LESSONS[sess.lesson].goal;
+    const prev = store.course[sess.lesson] || {};
+    store.course[sess.lesson] = {passed: !!(prev.passed || rec.passed), wpm: Math.max(prev.wpm || 0, Math.round(rec.cpm/5)), acc: Math.max(prev.acc || 0, rec.acc)};
+  }
+  store.log.push(rec); if(store.log.length > 300) store.log = store.log.slice(-300);
+  save(); sess.summary = rec; view = 'summary'; render();
+}
+
+/* ---------- Word Blast game ---------- */
+const DIFF = {
+  easy:   {label:'Easy',   time:40, goal:12, slots:4, maxLen:4, pen:2, tr:true,  blurb:'Short words, transliteration shown, 4 on screen'},
+  medium: {label:'Medium', time:35, goal:18, slots:6, maxLen:6, pen:3, tr:false, blurb:'Mid-length words, 6 on screen'},
+  hard:   {label:'Hard',   time:30, goal:24, slots:8, maxLen:9, pen:4, tr:false, blurb:'Every word, 8 on screen, bigger penalty'}
+};
+function stopGame(){ if(tickId){ clearInterval(tickId); tickId = null; } stopSpeed(); }
+function startGame(d){
+  stopGame(); stopRain(); sess = null; R = null;
+  const D = DIFF[d];
+  G = {d, D, pool:DECK.filter(w => w.he.length <= D.maxLen), used:new Set(), board:[], redo:[], redone:new Set(), goal:D.goal, tgtWrong:false, buf:'', cap:D.time + 20, timeLeft:D.time, elim:0, score:0, streak:0, bestStreak:0, wrongs:0, errors:0, solved:[], target:null, prevTarget:null, askedAt:Date.now(), flash:0, msg:'', msgAt:0, over:null, last:performance.now(), fresh:new Set()};
+  fillBoard(); chooseTarget();
+  view = 'game'; if(document.activeElement) document.activeElement.blur(); render();
+  tickId = setInterval(tick, 100);
+}
+function boardSize(){ return Math.min(G.D.slots, 3 + Math.floor(G.elim / 2)); }
+function conflicts(a, b){ return a.startsWith(b) || b.startsWith(a); }
+function fillBoard(){
+  while(G.board.length < boardSize() && G.elim + G.board.length < G.goal){
+    const ri = G.redo.findIndex(r => (G.elim >= r.due || G.elim + G.board.length + G.redo.length >= G.goal) && (!G.board.length || !G.board.some(b => conflicts(b.he, r.w.he))));
+    if(ri >= 0){ const r = G.redo.splice(ri, 1)[0]; G.board.push({he:r.w.he, en:r.w.en, tr:r.w.tr, redo:true}); G.fresh.add(r.w.he); continue; }
+    if(G.elim + G.board.length + G.redo.length >= G.goal) break;
+    let cands = G.pool.filter(w => !G.used.has(w.he) && !G.board.some(b => conflicts(b.he, w.he) || b.en === w.en));
+    if(!cands.length) cands = G.pool.filter(w => !G.used.has(w.he));
+    if(!cands.length) break;
+    cands = cands.map(w => [w, (store.seen[w.he] || 0) + Math.random()*2]).sort((a,b) => a[1]-b[1]);
+    const w = cands[0][0]; G.used.add(w.he); G.board.push({he:w.he, en:w.en, tr:w.tr}); G.fresh.add(w.he);
+  }
+}
+function chooseTarget(){
+  const opts = G.board.filter(b => b !== G.prevTarget); const list = opts.length ? opts : G.board;
+  const rd = list.filter(b => b.redo);
+  G.target = pick(rd.length ? rd : list); G.askedAt = Date.now(); G.tgtWrong = false;
+}
+function gameKey(e){
+  if(e.key === 'Escape'){ go('home'); return; }
+  const enter = e.key === 'Enter' || e.code === 'Space';
+  if(G.over){ if(e.repeat) return; if(enter){ e.preventDefault(); startGame(G.d); } else if(e.code === 'KeyN' && G.over === 'win' && G.d !== 'hard') startGame(G.d === 'easy' ? 'medium' : 'hard'); else if(e.code === 'KeyH') go('home'); return; }
+  if(e.key === 'Backspace'){ e.preventDefault(); G.buf = G.buf.slice(0, -1); render(); return; }
+  const ch = toChar(e); if(ch && isHeb(ch)){ e.preventDefault(); gameChar(ch); }
+}
+function gameChar(ch){
+  if(G.over) return;
+  const nb = G.buf + ch;
+  const tgt = G.target.he, want = tgt[G.buf.length];
+  if(G.buf === tgt.slice(0, G.buf.length) && want){ const ks = (store.keys[want] = store.keys[want] || {n:0,e:0}); ks.n++; if(ch !== want) ks.e++; }
+  if(G.board.some(w => w.he.startsWith(nb))){
+    G.buf = nb;
+    const hit = G.board.find(w => w.he === nb);
+    if(hit){ if(hit === G.target) gameCorrect(); else gameWrong(hit); return; }
+  } else { G.errors++; G.flash = Date.now(); }
+  save(); render();
+}
+function gameCorrect(){
+  const el = (Date.now() - G.askedAt) / 1000, t = G.target;
+  const bonus = el < 3 ? 4 : el < 5 ? 3 : el < 8 ? 2 : 1;
+  G.timeLeft = Math.min(G.cap, G.timeLeft + bonus);
+  G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+  G.score += 100 + Math.round(Math.max(0, 60 - el * 12)) + Math.min(50, (G.streak - 1) * 10);
+  store.seen[t.he] = (store.seen[t.he] || 0) + 1;
+  G.solved.push({he:t.he, en:t.en, tr:t.tr});
+  G.board = G.board.filter(b => b !== t); G.elim++; G.buf = ''; G.prevTarget = t;
+  if((G.tgtWrong || el >= 9) && !t.redo && !G.redone.has(t.he)){ G.redone.add(t.he); G.redo.push({w:t, due:G.elim + 3}); G.goal++; }
+  G.msg = '+' + bonus + ' s'; G.msgAt = Date.now(); G.flash = 0; G.fresh = new Set();
+  fillBoard();
+  if(G.elim >= G.goal){ endGame('win'); return; }
+  chooseTarget(); save(); render();
+}
+function gameWrong(hit){
+  G.timeLeft -= G.D.pen; G.streak = 0; G.wrongs++; G.buf = ''; G.tgtWrong = true;
+  G.msg = '−' + G.D.pen + ' s'; G.msgAt = Date.now(); G.flash = Date.now(); G.wrongHe = hit.he; G.fresh = new Set();
+  if(G.timeLeft <= 0){ G.timeLeft = 0; endGame('lose'); return; }
+  save(); render();
+}
+function tick(){
+  if(!G || G.over || view !== 'game') return;
+  const now = performance.now(), dt = (now - G.last) / 1000; G.last = now;
+  G.timeLeft -= dt;
+  if(G.timeLeft <= 0){ G.timeLeft = 0; endGame('lose'); return; }
+  const bar = document.getElementById('tbar'), txt = document.getElementById('ttxt'), m = document.getElementById('gmsg');
+  if(bar){ bar.style.width = (100 * G.timeLeft / G.cap) + '%'; bar.classList.toggle('low', G.timeLeft < 10); }
+  if(txt) txt.textContent = G.timeLeft.toFixed(1) + ' s';
+  if(m && G.msg && Date.now() - G.msgAt > 1200){ G.msg = ''; m.textContent = ''; }
+}
+function endGame(result){
+  G.over = result; stopGame();
+  G.stars = result === 'win' ? 1 + (G.wrongs <= 1 ? 1 : 0) + (G.timeLeft >= 15 ? 1 : 0) : 0;
+  const rec = store.game[G.d] || {best:0, stars:0, wins:0, plays:0};
+  rec.plays++; if(result === 'win'){ rec.wins++; rec.stars = Math.max(rec.stars, G.stars); } rec.best = Math.max(rec.best, G.score);
+  store.game[G.d] = rec; save(); render();
+}
+
+/* ---------- Speed test ---------- */
+const SPEED_DUR = [15, 30, 60];
+let SP = null, spTick = null;
+function stopSpeed(){ if(spTick){ clearInterval(spTick); spTick = null; } }
+function startSpeed(dur){
+  stopGame(); stopRain(); sess = null; G = null; R = null;
+  const common = ['של','כל','עם','זה','הם','יש','אין','לא','או','אז','אל','על','מה','מי','את'];
+  const pool = DECK.map(d => d.he).concat(common).filter(w => w.length >= 2 && w.length <= 7 && !/\s/.test(w));
+  let words = []; while(words.length < 300) words = words.concat(shuffle(pool));
+  SP = {dur, words, wi:0, typed:'', res:[], started:0, left:dur, over:false, keys:0, good:0, bad:0, cc:0, raw:0, series:[], lastSec:0};
+  view = 'speed'; if(document.activeElement) document.activeElement.blur(); render();
+}
+function spElapsed(){ return SP.started ? (Date.now() - SP.started) / 1000 : 0; }
+function spWpm(chars, secs){ return secs > 0 ? chars / 5 / (secs / 60) : 0; }
+function spTickFn(){
+  if(!SP || SP.over || view !== 'speed') return;
+  const el = spElapsed(); SP.left = Math.max(0, SP.dur - el);
+  const t = document.getElementById('stime'); if(t) t.textContent = Math.ceil(SP.left) + ' s';
+  const bar = document.getElementById('sbar'); if(bar) bar.style.width = (100 * SP.left / SP.dur) + '%';
+  const sec = Math.floor(el);
+  if(sec > SP.lastSec && sec <= SP.dur){ SP.lastSec = sec; SP.series.push(Math.round(spWpm(SP.cc, sec))); }
+  if(SP.left <= 0) endSpeed();
+}
+function speedInput(ch){
+  if(!SP || SP.over) return;
+  const w = SP.words[SP.wi];
+  if(ch === ' '){
+    if(!SP.typed) return;
+    const ok = SP.typed === w;
+    SP.res.push({w, typed:SP.typed, ok}); if(ok) SP.cc += w.length + 1; SP.raw += SP.typed.length + 1;
+    SP.wi++; SP.typed = '';
+  } else if(isHeb(ch)){
+    if(!SP.started){ SP.started = Date.now(); spTick = setInterval(spTickFn, 100); }
+    if(SP.typed.length >= w.length + 5) return;
+    SP.keys++; if(ch === w[SP.typed.length]) SP.good++; else { SP.bad++; const ks = (store.keys[w[SP.typed.length]] = store.keys[w[SP.typed.length]] || {n:0,e:0}); ks.e++; }
+    const kk = (store.keys[ch] = store.keys[ch] || {n:0,e:0}); kk.n++;
+    SP.typed += ch;
+  } else return;
+  renderSpeedWords();
+}
+function endSpeed(){
+  if(!SP || SP.over) return;
+  const w = SP.words[SP.wi];
+  if(SP.typed && SP.typed === w) SP.cc += w.length;
+  SP.raw += SP.typed.length; SP.over = true; stopSpeed();
+  SP.wpm = Math.round(spWpm(SP.cc, SP.dur)); SP.rawWpm = Math.round(spWpm(SP.raw, SP.dur));
+  SP.acc = SP.keys ? Math.round(100 * SP.good / SP.keys) : 0;
+  const okw = SP.res.filter(r => r.ok).length;
+  const rec = store.speed[SP.dur] || {best:0, acc:0, plays:0}; SP.isBest = SP.wpm > rec.best;
+  rec.plays++; if(SP.wpm >= rec.best){ rec.best = SP.wpm; rec.acc = SP.acc; } store.speed[SP.dur] = rec;
+  if(SP.keys > 5){ store.log.push({d:Date.now(), mode:'t', n:SP.res.length, cpm:SP.wpm * 5, acc:SP.acc}); if(store.log.length > 300) store.log = store.log.slice(-300); }
+  SP.okw = okw; save(); render();
+}
+function speedWordsHtml(){
+  const out = [];
+  const from = Math.max(0, SP.wi - 12), to = Math.min(SP.words.length, SP.wi + 70);
+  for(let i = from; i < to; i++){
+    const w = SP.words[i];
+    if(i < SP.wi){ const r = SP.res[i]; out.push('<span class="sw ' + (r.ok ? 'right' : 'wrong') + '"><span class="he" lang="he">' + esc(w) + '</span></span>'); continue; }
+    if(i === SP.wi){
+      let h = '';
+      for(let k = 0; k < Math.max(w.length, SP.typed.length); k++){
+        const t = SP.typed[k], c = w[k];
+        if(t === undefined) h += '<span class="c' + (k === SP.typed.length ? ' nx' : '') + '">' + esc(c) + '</span>';
+        else h += '<span class="c ' + (t === c ? 'ok' : 'bad') + '">' + esc(c !== undefined ? c : t) + '</span>';
+      }
+      out.push('<span class="sw cur" id="swcur">' + h + '</span>'); continue;
+    }
+    out.push('<span class="sw"><span class="he" lang="he">' + esc(w) + '</span></span>');
+  }
+  return out.join('');
+}
+function renderSpeedWords(){
+  const box = document.getElementById('swin'); if(!box) return;
+  box.innerHTML = speedWordsHtml(); box.style.transform = '';
+  const cur = document.getElementById('swcur');
+  if(cur){ const y = Math.max(0, cur.offsetTop - 50); box.style.transform = 'translateY(' + (-y) + 'px)'; }
+}
+function renderSpeed(){
+  const head = '<div class="top"><div class="brand"><span class="he" lang="he">מהירות</span><span class="t">Speed Test · ' + SP.dur + ' seconds</span></div><button class="btn" data-act="home">Quit <kbd>Esc</kbd></button></div>';
+  if(SP.over){
+    const tile = (v, l) => '<div class="card"><div class="big">' + v + '</div><div class="lbl">' + l + '</div></div>';
+    const bad = SP.res.filter(r => !r.ok);
+    return head + '<div class="stage"><div class="kind">' + (SP.isBest ? 'New best · <span class="he" lang="he">שיא חדש</span>' : 'Time is up · <span class="he" lang="he">נגמר הזמן</span>') + '</div><div class="prompt">' + SP.wpm + ' wpm</div><div class="sumgrid" style="width:100%;grid-template-columns:repeat(4,minmax(0,1fr))">' + tile(SP.acc + '%', 'accuracy') + tile(SP.rawWpm, 'raw wpm') + tile(SP.okw + ' / ' + SP.res.length, 'words right') + tile((store.speed[SP.dur] || {best:0}).best, 'best at ' + SP.dur + ' s') + '</div>' + (SP.series.length > 1 ? spark(SP.series) : '') +
+      '<div class="row" style="justify-content:center"><button class="btn primary" data-act="speed" data-v="' + SP.dur + '">Go again <kbd>Space</kbd></button>' + SPEED_DUR.filter(d => d !== SP.dur).map(d => '<button class="btn" data-act="speed" data-v="' + d + '">' + d + ' s</button>').join('') + '<button class="btn" data-act="home">Home <kbd>H</kbd></button></div></div>' +
+      (bad.length ? '<div class="card" style="margin-top:16px"><h2>Words to look at again</h2><ul class="missed">' + bad.slice(0, 12).map(r => '<li><span class="he" lang="he">' + esc(r.w) + '</span><span>' + esc(GLOSS[r.w] || '') + ' <small style="color:var(--muted)">you typed <span class="he" lang="he">' + esc(r.typed) + '</span></small></span></li>').join('') + '</ul></div>' : '');
+  }
+  return head + '<div class="hud"><div class="timer"><i id="sbar" style="width:' + (100 * SP.left / SP.dur) + '%"></i></div><b id="stime" class="stime">' + Math.ceil(SP.left) + ' s</b></div>' +
+    '<div class="swbox"><div class="swin" id="swin">' + speedWordsHtml() + '</div></div>' +
+    '<div class="hintline" style="margin:8px 0 12px">The clock starts with your first letter. Space moves to the next word. Backspace fixes the current word.</div><div class="sess">' + keyboard(null, false) + legend() + '</div>';
+}
+function speedKey(e){
+  if(e.key === 'Escape'){ go('home'); return; }
+  if(SP.over){ if(e.repeat) return; if(e.key === 'Enter' || e.code === 'Space'){ e.preventDefault(); startSpeed(SP.dur); } else if(e.code === 'KeyH') go('home'); return; }
+  if(e.key === 'Backspace'){ e.preventDefault(); if(SP.typed){ SP.typed = SP.typed.slice(0, -1); renderSpeedWords(); } return; }
+  const ch = toChar(e); if(ch && (ch === ' ' || isHeb(ch))){ e.preventDefault(); speedInput(ch); }
+}
+
+/* ---------- Word Rain game ---------- */
+const RDIFF = {
+  easy:   {label:'Easy',   goal:15, lives:5, speed:30, every:3.2, minLen:2, maxLen:4, mode:'copy', blurb:'Short words, slow rain'},
+  medium: {label:'Medium', goal:25, lives:4, speed:40, every:2.5, minLen:3, maxLen:6, mode:'copy', blurb:'Medium-length words, faster rain'},
+  hard:   {label:'Hard',   goal:35, lives:3, speed:52, every:1.9, minLen:4, maxLen:9, mode:'copy', blurb:'Long words, fast rain'}
+};
+let R = null, rafId = null;
+function stopRain(){ if(rafId){ cancelAnimationFrame(rafId); rafId = null; } }
+function startRain(d){
+  stopGame(); stopRain(); sess = null; G = null;
+  const D = RDIFF[d];
+  R = {d, D, words:[], used:new Set(), spawned:0, cleared:[], missed:[], lives:D.lives, score:0, streak:0, bestStreak:0, errors:0, lock:null, spawnIn:0.4, last:performance.now(), over:null, msg:'', msgAt:0, pool:DECK.filter(w => w.he.length >= D.minLen && w.he.length <= D.maxLen), wrongRun:0, hints:0, msgMs:1800};
+  view = 'rain'; if(document.activeElement) document.activeElement.blur(); render();
+  R.last = performance.now(); rafId = requestAnimationFrame(rainFrame);
+}
+function rainField(){ return document.getElementById('field'); }
+function rainLanes(){ const f = rainField(); const w = f ? f.clientWidth : 600; return Math.max(2, Math.min(6, Math.floor(w / 150))); }
+function makeWordEl(w){
+  const el = document.createElement('div'); el.className = 'rw';
+  const mode = R.D.mode;
+  el.innerHTML = '<div class="rwhe he" dir="rtl" lang="he">' + w.he.split('').map(c => '<span class="c' + (mode === 'copy' ? ' show' : '') + '">' + esc(c) + '</span>').join('') + '</div><div class="rwen">' + esc(w.en) + (mode === 'translit' ? ' <small>' + esc(w.tr) + '</small>' : '') + '</div>';
+  return el;
+}
+function paintWord(w){
+  rainKeys();
+  if(!w.el) return;
+  const sp = w.el.querySelectorAll('.rwhe .c');
+  for(let i = 0; i < sp.length; i++){
+    sp[i].classList.toggle('ok', i < w.pos);
+    sp[i].classList.toggle('hint', i === w.pos && w.hint && R.D.mode !== 'copy');
+  }
+  w.el.classList.toggle('lock', R.lock === w);
+}
+function paintHud(){
+  const set = (id, t) => { const e = document.getElementById(id); if(e) e.textContent = t; };
+  set('rscore', R.score); set('rstreak', R.streak); set('rprog', R.cleared.length + ' / ' + R.D.goal);
+  set('rlives', '♥'.repeat(Math.max(0, R.lives)) + '♡'.repeat(Math.max(0, R.D.lives - R.lives)));
+}
+function rainSpawn(){
+  const lanes = rainLanes();
+  const taken = new Set(R.words.filter(w => w.y < 110).map(w => w.lane));
+  const free = []; for(let i = 0; i < lanes; i++) if(!taken.has(i)) free.push(i);
+  if(!free.length) return false;
+  const firsts = new Set(R.words.map(w => w.he[0]));
+  let cands = R.pool.filter(w => !R.used.has(w.he) && !firsts.has(w.he[0]));
+  if(!cands.length) cands = R.pool.filter(w => !R.used.has(w.he));
+  if(!cands.length) return false;
+  const c = cands.map(w => [w, (store.seen[w.he] || 0) + Math.random()*2]).sort((a,b) => a[1]-b[1])[0][0];
+  R.used.add(c.he); R.spawned++;
+  const w = {he:c.he, en:c.en, tr:c.tr, y:-70, h:70, lane:pick(free), pos:0, k:0.9 + Math.random()*0.25, hint:false, peek:false, hinted:false, el:null};
+  w.el = makeWordEl(w);
+  w.el.style.left = ((w.lane + 0.5) / lanes * 100) + '%';
+  w.el.style.transform = 'translate(-50%,' + w.y + 'px)';
+  const f = rainField(); if(f){ f.appendChild(w.el); w.h = w.el.offsetHeight || 70; w.y = -w.h; }
+  R.words.push(w);
+  return true;
+}
+function rainFrame(now){
+  if(!R || R.over || view !== 'rain') return;
+  const dt = Math.min(0.1, (now - R.last) / 1000); R.last = now;
+  const f = rainField(), H = f ? f.clientHeight : 380;
+  const prog = R.spawned / R.D.goal, speed = R.D.speed * (1 + 0.3 * prog);
+  R.spawnIn -= dt;
+  if(R.spawned < R.D.goal && (R.spawnIn <= 0 || R.words.length === 0)) R.spawnIn = rainSpawn() ? R.D.every * (1 - 0.25 * prog) : 0.3;
+  for(const w of R.words.slice()){
+    w.y += speed * dt * w.k;
+    if(w.el) w.el.style.transform = 'translate(-50%,' + w.y.toFixed(1) + 'px)';
+    if(!w.hint && w.y + w.h > H * 0.72){ w.hint = true; paintWord(w); }
+    if(w.y + w.h >= H) rainMiss(w);
+    if(R.over) return;
+  }
+  if(R.msg && Date.now() - R.msgAt > (R.msgMs || 1800)){ R.msg = ''; const m = document.getElementById('rmsg'); if(m) m.textContent = ''; }
+  if(R.spawned >= R.D.goal && R.words.length === 0){ rainEnd('win'); return; }
+  rafId = requestAnimationFrame(rainFrame);
+}
+function rainSay(t, ms){ R.msg = t; R.msgAt = Date.now(); R.msgMs = ms || 1800; const m = document.getElementById('rmsg'); if(m) m.textContent = t; }
+function rainRemove(w){ R.words = R.words.filter(x => x !== w); if(R.lock === w) R.lock = null; if(w.el && w.el.remove) w.el.remove(); rainKeys(); }
+function rainMiss(w){
+  R.lives--; R.streak = 0; R.missed.push({he:w.he, en:w.en, tr:w.tr});
+  rainRemove(w); rainSay(w.en + ' = ' + w.he); paintHud();
+  if(R.lives <= 0) rainEnd('lose');
+}
+function rainClear(w){
+  R.streak++; R.bestStreak = Math.max(R.bestStreak, R.streak);
+  R.score += Math.round((10 * w.he.length + Math.min(50, (R.streak - 1) * 5)) * (w.hinted ? 0.5 : 1));
+  store.seen[w.he] = (store.seen[w.he] || 0) + 1;
+  R.cleared.push({he:w.he, en:w.en, tr:w.tr});
+  rainRemove(w); paintHud(); save();
+}
+const SOUND = ['תט','כקךח','אע','סש','בו'];
+const FINALMAP = {'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'};
+function alike(a, b){ return a !== b && SOUND.some(g => g.indexOf(a) >= 0 && g.indexOf(b) >= 0); }
+function wrongNote(ch, want){
+  if(FINALMAP[ch] === want) return 'Last letter of a word: use the final form ' + want;
+  if(FINALMAP[want] === ch) return 'Final form ' + ch + ' only goes at the end. Here: ' + want;
+  if(alike(ch, want)) return ch + ' and ' + want + ' sound alike. This word uses ' + want;
+  return '';
+}
+function rainHint(){
+  if(!R || R.over) return;
+  let w = R.lock || R.words.slice().sort((a,b) => b.y - a.y)[0];
+  if(!w) return;
+  if(w.hint && !w.peek && w.pos < w.he.length){ w.peek = true; if(w.el) w.el.classList.add('peek'); }
+  w.hint = true; w.hinted = true; R.hints++; R.streak = 0;
+  paintWord(w); paintHud(); rainKeys();
+  rainSay(w.peek ? w.en + ' = ' + w.he : 'Next key lit up on the keyboard', 2600);
+}
+function rainKey(ch){
+  if(R.over) return;
+  let w = R.lock;
+  if(!w){
+    const c = R.words.filter(x => x.he[0] === ch).sort((a,b) => b.y - a.y)[0];
+    const ks = (store.keys[ch] = store.keys[ch] || {n:0,e:0}); ks.n++;
+    if(!c){
+      if(!ks.e) ks.e = 0; ks.e++; R.errors++; R.streak = 0; paintHud();
+      const near = R.words.filter(x => alike(ch, x.he[0])).sort((a,b) => b.y - a.y)[0];
+      if(near){ near.hint = true; near.hinted = true; paintWord(near); rainKeys(); rainSay(ch + ' sounds like ' + near.he[0] + '. Try ' + near.he[0], 2600); }
+      else rainSay('No word starts with ' + ch);
+      return;
+    }
+    R.lock = c; c.pos = 1; c.hint = false; R.wrongRun = 0; paintWord(c);
+    if(c.pos >= c.he.length) rainClear(c);
+    return;
+  }
+  const want = w.he[w.pos];
+  const ks = (store.keys[want] = store.keys[want] || {n:0,e:0}); ks.n++;
+  if(ch === want){
+    w.pos++; w.hint = false; R.wrongRun = 0;
+    if(w.pos >= w.he.length){ rainClear(w); return; }
+    paintWord(w);
+  } else {
+    ks.e++; R.errors++; R.streak = 0; R.wrongRun++;
+    if(R.wrongRun >= 2) w.hint = true;
+    const note = wrongNote(ch, want); if(note){ w.hint = true; rainSay(note, 2600); }
+    if(w.el){ w.el.classList.remove('shake'); void w.el.offsetWidth; w.el.classList.add('shake'); }
+    paintWord(w); paintHud();
+  }
+}
+function rainUnlock(){ const w = R.lock; if(!w) return; w.pos = 0; w.hint = false; R.lock = null; R.wrongRun = 0; paintWord(w); rainKeys(); }
+function rainEnd(result){
+  R.over = result; stopRain();
+  R.stars = result === 'win' ? (R.missed.length === 0 ? 3 : R.missed.length <= 2 ? 2 : 1) : 0;
+  const rec = store.rain[R.d] || {best:0, stars:0, wins:0, plays:0};
+  rec.plays++; if(result === 'win'){ rec.wins++; rec.stars = Math.max(rec.stars, R.stars); } rec.best = Math.max(rec.best, R.score);
+  store.rain[R.d] = rec; save(); render();
+}
+function rainKeyEvent(e){
+  if(e.key === 'Escape'){ go('home'); return; }
+  const enter = e.key === 'Enter' || e.code === 'Space';
+  if(R.over){ if(e.repeat) return; if(enter){ e.preventDefault(); startRain(R.d); } else if(e.code === 'KeyN' && R.over === 'win' && R.d !== 'hard') startRain(R.d === 'easy' ? 'medium' : 'hard'); else if(e.code === 'KeyH') go('home'); return; }
+  if(e.key === 'Backspace'){ e.preventDefault(); rainUnlock(); return; }
+  if(e.key === 'Tab'){ e.preventDefault(); if(!e.repeat) rainHint(); return; }
+  const ch = toChar(e); if(ch && isHeb(ch)){ e.preventDefault(); rainKey(ch); }
+}
+function renderRain(){
+  const D = R.D;
+  const head = '<div class="top"><div class="brand"><span class="he" lang="he">גשם</span><span class="t">Word Rain · ' + D.label + '</span></div><button class="btn" data-act="home">Quit <kbd>Esc</kbd></button></div>';
+  if(R.over){
+    const win = R.over === 'win';
+    return head + '<div class="stage"><div class="kind">' + (win ? 'You kept the rain out · <span class="he" lang="he">כל הכבוד</span>' : 'The words got through · <span class="he" lang="he">בפעם הבאה</span>') + '</div><div class="prompt">' + (win ? stars(R.stars) : R.cleared.length + ' of ' + D.goal + ' words') + '</div><div class="sumgrid" style="width:100%"><div class="card"><div class="big">' + R.score + '</div><div class="lbl">score</div></div><div class="card"><div class="big">' + R.cleared.length + '</div><div class="lbl">words cleared</div></div><div class="card"><div class="big">' + R.bestStreak + '</div><div class="lbl">best streak</div></div><div class="card"><div class="big">' + R.missed.length + '</div><div class="lbl">missed</div></div></div>' +
+      '<div class="row" style="justify-content:center"><button class="btn primary" data-act="rain" data-v="' + R.d + '">Play again <kbd>Space</kbd></button>' + (win && R.d !== 'hard' ? '<button class="btn" data-act="rain" data-v="' + (R.d === 'easy' ? 'medium' : 'hard') + '">Next difficulty <kbd>N</kbd></button>' : '') + '<button class="btn" data-act="home">Home <kbd>H</kbd></button></div></div>' +
+      '<div class="card" style="margin-top:16px"><h2>Missed words</h2>' + (R.missed.length ? '<ul class="missed">' + R.missed.map(x => '<li><span class="he" lang="he">' + esc(x.he) + '</span><span>' + esc(x.en) + ' <small style="color:var(--muted)">' + esc(x.tr) + '</small></span></li>').join('') + '</ul>' : '<div class="hintline">None. Nothing got past you.</div>') + '</div>';
+  }
+  return head + '<div class="hudrow"><span>Score <b id="rscore">' + R.score + '</b></span><span>Streak <b id="rstreak">' + R.streak + '</b></span><span>Cleared <b id="rprog">' + R.cleared.length + ' / ' + D.goal + '</b></span><span class="lives" id="rlives">' + '♥'.repeat(Math.max(0, R.lives)) + '♡'.repeat(Math.max(0, D.lives - R.lives)) + '</span><b id="rmsg" class="gmsg" style="margin-left:auto">' + esc(R.msg) + '</b></div>' +
+    '<div class="field" id="field"></div><div class="hintline" style="margin:8px 0 12px">' + 'Type the Hebrew word you see.' + ' Your first letter picks the lowest word starting with it. Backspace drops your target. Stuck? <button class="btn" data-act="rainhint" tabindex="-1">Hint <kbd>Tab</kbd></button> Words low on the screen show their next letter on their own.</div><div class="sess">' + keyboard(null, false) + legend() + '</div>';
+}
+
+/* ---------- Input ---------- */
+function toChar(e){
+  if(e.key && e.key.length === 1 && isHeb(e.key)) return e.key;
+  if(e.shiftKey && SHIFTMAP[e.code]) return SHIFTMAP[e.code];
+  return CODE2CH[e.code] || null;
+}
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName;
+  if(tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT') return;
+  if(e.repeat && (view === 'session' || view === 'game' || view === 'rain' || view === 'speed') && toChar(e)){ e.preventDefault(); return; }
+  if(view === 'game' && G){ gameKey(e); return; }
+  if(view === 'rain' && R){ rainKeyEvent(e); return; }
+  if(view === 'speed' && SP){ speedKey(e); return; }
+  if(view === 'summary' && sess){
+    if(e.repeat) return;
+    const canNext = sess.mode === 'k' && sess.summary.passed && sess.lesson < LESSONS.length - 1;
+    const enter = e.key === 'Enter' || e.code === 'Space';
+    if(e.key === 'Escape' || e.code === 'KeyH') go('home');
+    else if(e.code === 'KeyR'){ e.preventDefault(); startSession(sess.mode, sess.lesson); }
+    else if(e.code === 'KeyN' && canNext) startSession('k', sess.lesson + 1);
+    else if(enter){ e.preventDefault(); canNext ? startSession('k', sess.lesson + 1) : startSession(sess.mode, sess.lesson); }
+    return;
+  }
+  if(view !== 'session' || !sess) return;
+  if(e.key === 'Escape'){ go('home'); return; }
+  const c = sess.c, enter = e.key === 'Enter' || e.code === 'Space';
+  if(c.done){ if(enter){ e.preventDefault(); nextItem(); } return; }
+  const ch = toChar(e); if(ch){ e.preventDefault(); typeChar(ch); }
+});
+app.addEventListener('mousedown', e => { if(e.target.closest('.key')) e.preventDefault(); });
+app.addEventListener('click', e => {
+  const k = e.target.closest('.key');
+  if(k && view === 'game' && G){ if(isHeb(k.dataset.ch)) gameChar(k.dataset.ch); return; }
+  if(k && view === 'speed' && SP){ speedInput(k.dataset.ch === '_' ? ' ' : k.dataset.ch); return; }
+  if(k && view === 'rain' && R){ if(isHeb(k.dataset.ch)) rainKey(k.dataset.ch); return; }
+  if(k && view === 'session' && sess){ typeChar(k.dataset.ch === '_' ? ' ' : k.dataset.ch); return; }
+  const a = e.target.closest('[data-act]'); if(!a) return;
+  const act = a.dataset.act, v = a.dataset.v;
+  if(act === 'start') startSession(v, a.dataset.l === undefined ? undefined : +a.dataset.l);
+  else if(act === 'game') startGame(v);
+  else if(act === 'rain') startRain(v);
+  else if(act === 'speed') startSpeed(+v);
+  else if(act === 'home') go('home');
+  else if(act === 'rainhint') rainHint();
+  else if(act === 'next') nextItem();
+  else if(act === 'again') startSession(sess.mode, sess.lesson);
+  else if(act === 'nextlesson') startSession('k', Math.min(sess.lesson + 1, LESSONS.length - 1));
+  else if(act === 'reset'){ if(a.dataset.sure === '1'){ store = structuredClone(DEF); save(); render(); } else { a.dataset.sure = '1'; a.textContent = 'Click again to erase all progress'; } }
+  else if(act === 'savefile') saveFile();
+  else if(act === 'loadfile'){ const f = document.getElementById('loadfile'); if(f) f.click(); }
+});
+app.addEventListener('change', e => {
+  const id = e.target.id;
+  if(id === 'loadfile'){ const f = e.target.files && e.target.files[0]; if(f) loadFile(f); return; }
+  if(!id || !id.startsWith('set-')) return;
+  store.set[id.slice(4)] = e.target.value; save(); render();
+  const d = document.querySelector('details.settings'); if(d) d.open = true;
+});
+function go(v){ stopGame(); stopRain(); view = v; if(v === 'home'){ sess = null; G = null; R = null; SP = null; } render(); }
+
+/* ---------- Rendering ---------- */
+function fingerText(next){
+  const sh = next && SHIFTED[next];
+  if(sh){ const b = CODEINFO[sh[0]], side = sh[1] === 'L' ? 'left' : 'right'; return esc(next) + ' · ' + handOf(b[0]) + ' ' + FINGER[b[3]] + ', hold ' + side + ' Shift with your ' + side + ' pinky'; }
+  const info = next && CH2KEY[next];
+  if(info) return esc(info[1]) + ' · ' + handOf(info[0]) + ' ' + FINGER[info[3]] + (info[0].startsWith('Key') && 'ASDFJKL'.includes(info[0].slice(3)) ? ' (home row)' : '');
+  return next === ' ' ? 'space · either thumb' : '';
+}
+function paintKeys(next){
+  const sh = next && SHIFTED[next];
+  document.querySelectorAll('.key').forEach(k => k.classList.toggle('next', !!next && (k.dataset.ch === next || (!!sh && k.dataset.code === sh[0]))));
+  document.querySelectorAll('.gray.shl').forEach(k => k.classList.toggle('next', !!sh && sh[1] === 'L'));
+  document.querySelectorAll('.gray.shr').forEach(k => k.classList.toggle('next', !!sh && sh[1] === 'R'));
+  const f = document.getElementById('fline'); if(f) f.innerHTML = next ? fingerText(next) : '';
+}
+function rainKeys(){
+  if(!R) return;
+  let t = null; const l = R.lock;
+  if(l){ if(R.D.mode === 'copy' || l.hint) t = l.he[l.pos]; }
+  else { const h = R.words.filter(x => x.hint).sort((a,b) => b.y - a.y)[0]; if(h) t = h.he[0]; }
+  paintKeys(t);
+}
+function keyboard(next, on, nums){
+  const sh = on && next ? SHIFTED[next] : null;
+  const info = next && CH2KEY[next] ? CH2KEY[next] : null;
+  const iso = store.set.kbd === 'iso';
+  const g = (label, u, cls) => '<span class="gray ' + (cls || '') + '" style="width:calc(var(--u)*' + u + ' + ' + ((u - 1) * 5) + 'px)" aria-hidden="true">' + label + '</span>';
+  const keyBtn = k => { const isNext = on && (next === k[1] || (sh && sh[0] === k[0])); return '<button class="key f-' + k[3] + (isNext ? ' next' : '') + '" data-ch="' + esc(k[1]) + '" data-code="' + k[0] + '" tabindex="-1" aria-label="' + esc(k[1]) + '"><b>' + esc(k[1]) + '</b><i>' + esc(k[2]) + '</i></button>'; };
+  const sL = 'shl' + (sh && sh[1] === 'L' ? ' next' : ''), sR = 'shr' + (sh && sh[1] === 'R' ? ' next' : '');
+  const left = [g('Tab', iso ? 1.75 : 1.5), g('Caps',1.75), iso ? g('Shift',1.25,sL) + g('\\',1) : g('Shift',2.25,sL)];
+  const right = [
+    iso ? g('[',1) + g(']',1) + g('Enter',1.25,'tall') : g('[',1) + g(']',1) + g('\\',1.5),
+    iso ? g('#',1) + g('',1.25,'ghost') : g('Enter',2.25),
+    g('Shift',2.75,sR)
+  ];
+  let h = '<div class="kbd" data-next="' + (on && next ? esc(next) : '') + '" aria-label="Hebrew keyboard, ' + (iso ? 'ISO' : 'ANSI') + ' layout">';
+  if(nums) h += '<div class="r on">' + g('`',1) + NUMROW.map(keyBtn).join('') + g('-',1) + g('=',1) + g('Back',2) + '</div>';
+  ROWS.forEach((row, i) => { h += '<div class="r o' + i + '">' + left[i] + row.map(keyBtn).join('') + right[i] + '</div>'; });
+  h += '<div class="r">' + g('',1.3,'ghost') + '<button class="key f-thumb space' + (on && next === ' ' ? ' next' : '') + '" data-ch="_" tabindex="-1" aria-label="space"><b style="font-family:var(--ui);font-size:13px">space</b></button></div>';
+  return h + '</div><div class="fingerline" id="fline">' + (on ? fingerText(next) : '') + '</div>';
+}
+function legend(){ return '<div class="legend"><span><i style="background:var(--f-pinky)"></i>pinky</span><span><i style="background:var(--f-ring)"></i>ring</span><span><i style="background:var(--f-middle)"></i>middle</span><span><i style="background:var(--f-index)"></i>index</span><span><i style="background:var(--f-thumb)"></i>thumb</span></div>'; }
+function targetHtml(tg, c){
+  let h = '<div class="target sent' + (c.flash && Date.now() - c.flash < 300 ? ' shake' : '') + '" dir="rtl" lang="he">';
+  const runs = {}, re = /[0-9]+(?:[:.,][0-9]+)*/g; let m;
+  while((m = re.exec(tg))) runs[m.index] = m.index + m[0].length;
+  const one = i => {
+    let cls = 'c show'; if(tg[i] === ' ') cls += ' sp';
+    if(i < c.pos) cls += ' ok'; else if(i === c.pos && !c.done) cls += ' cur';
+    return '<span class="' + cls + '">' + (tg[i] === ' ' ? '&nbsp;' : esc(tg[i])) + '</span>';
+  };
+  let word = '';
+  const flush = () => { if(word){ h += '<span class="w">' + word + '</span>'; word = ''; } };
+  for(let i = 0; i < tg.length;){
+    if(runs[i] !== undefined){ let n = '<span class="num" dir="ltr">'; for(let j = i; j < runs[i]; j++) n += one(j); word += n + '</span>'; i = runs[i]; }
+    else { word += one(i); if(tg[i] === ' ') flush(); i++; }
+  }
+  flush();
+  return h + '</div>';
+}
+function spark(vals){
+  if(vals.length < 2) return '<div class="hintline" style="margin-top:8px">Finish two sessions to see a trend.</div>';
+  const w = 300, h = 44, mn = Math.min(...vals), mx = Math.max(...vals), span = (mx - mn) || 1;
+  const pts = vals.map((v,i) => [i / (vals.length - 1) * (w - 8) + 4, h - 6 - (v - mn) / span * (h - 12)]);
+  const d = pts.map((p,i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const last = pts[pts.length - 1];
+  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + ' L' + last[0] + ' ' + h + ' L4 ' + h + ' Z" fill="currentColor" opacity=".12"/><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="3.5" fill="currentColor"/></svg>';
+}
+const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+function courseCard(){
+  const nl = nextLesson(), done = LESSONS.filter((l,i) => store.course[i] && store.course[i].passed).length;
+  const rows = LESSONS.map((L, i) => {
+    const r = store.course[i], isNext = i === nl && !(r && r.passed);
+    const keys = L.keys || L.tag;
+    return '<li><span class="n' + (r && r.passed ? ' done' : isNext ? ' nextup' : '') + '">' + (r && r.passed ? '✓' : i + 1) + '</span><span class="tt"><b>' + esc(L.t) + '</b><small>Goal ' + L.goal + ' wpm at ' + PASS_ACC + '% accuracy' + (r ? ' · best ' + r.wpm + ' wpm, ' + r.acc + '%' : '') + '</small></span>' + (L.keys ? '<span class="he" lang="he">' + esc(L.keys) + '</span>' : '<small>' + keys + '</small>') + '<button class="btn small' + (isNext ? ' primary' : '') + '" data-act="start" data-v="k" data-l="' + i + '">' + (r ? 'Repeat' : 'Start') + '</button></li>';
+  }).join('');
+  return '<div class="card" style="margin-bottom:28px"><div class="row" style="justify-content:space-between"><div><h3>' + (done === LESSONS.length ? 'Course complete' : 'Lesson ' + (nl + 1) + ': ' + esc(LESSONS[nl].t)) + '</h3><div class="hintline">' + done + ' of ' + LESSONS.length + ' lessons passed. Start on the home row and add a few keys at a time. Jump to any lesson whenever you like.</div></div><button class="btn primary" data-act="start" data-v="k" data-l="' + nl + '">' + (done ? 'Continue' : 'Start lesson 1') + '</button></div><details style="margin-top:12px"><summary style="cursor:pointer;font-weight:500">All lessons</summary><ul class="lessons" style="margin-top:8px">' + rows + '</ul></details></div>';
+}
+
+let XMSG = '';
+let DL = null;
+try { if(window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }, () => {}); } catch(e){}
+async function saveFile(){
+  const text = JSON.stringify({app:'yallatype', saved:new Date().toISOString(), data:store});
+  const name = 'yallatype-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+  try {
+    if(DL){
+      try { await DL.save({filename:name, data:text}); }
+      catch(e1){ await DL.save({filename:name, data:new Blob([text], {type:'application/json'})}); }
+    } else {
+      const url = URL.createObjectURL(new Blob([text], {type:'application/json'})), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    XMSG = 'Progress file saved';
+  } catch(err){ XMSG = 'Save was cancelled or blocked'; }
+  const m = document.getElementById('xmsg'); if(m) m.textContent = XMSG;
+}
+function loadFile(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      let o = JSON.parse(r.result); if(o && (o.app === 'yallatype' || o.app === 'alefbeat') && o.data) o = o.data;
+      if(!o || typeof o !== 'object' || !o.set || !o.log) throw 0;
+      o = migrate(o);
+      store = Object.assign(structuredClone(DEF), o, {set:Object.assign({}, DEF.set, o.set)}); save(); XMSG = 'Progress loaded';
+    } catch(err){ XMSG = 'That file is not Yalla Type progress'; }
+    render();
+  };
+  r.onerror = () => { XMSG = 'Could not read that file'; render(); };
+  r.readAsText(file);
+}
+function renderHome(){
+  const typ = store.log.filter(l => l.mode === 'k' || l.mode === 's' || l.mode === 't');
+  const wpmVals = typ.slice(-20).map(l => l.cpm / 5);
+  const lastWpm = typ.length ? Math.round(typ[typ.length-1].cpm / 5) : null;
+  const bestWpm = typ.length ? Math.round(Math.max(...typ.map(l => l.cpm)) / 5) : null;
+  const met = DECK.filter(w => store.seen[w.he]).length;
+  const weak = Object.entries(store.keys).filter(([k,v]) => v.n >= 6 && v.e > 0 && isHeb(k)).map(([k,v]) => [k, v.e / v.n]).sort((a,b) => b[1] - a[1]).slice(0,6);
+  const s = store.set;
+  const HEDIFF = {easy:'קל', medium:'בינוני', hard:'קשה'};
+  const rdiffBtn = d => { const D = RDIFF[d], r = store.rain[d]; return '<div class="diffrow"><button class="btn' + (d === 'easy' ? ' primary' : '') + '" data-act="rain" data-v="' + d + '">' + D.label + ' <span class="he" lang="he">' + HEDIFF[d] + '</span></button><span class="hintline">' + D.blurb + (r ? ' · best ' + r.best + ' ' + (r.stars ? stars(r.stars) : '') : '') + '</span></div>'; };
+  const diffBtn = d => { const D = DIFF[d], r = store.game[d]; return '<div class="diffrow"><button class="btn' + (d === 'easy' ? ' primary' : '') + '" data-act="game" data-v="' + d + '">' + D.label + ' <span class="he" lang="he">' + HEDIFF[d] + '</span></button><span class="hintline">' + D.blurb + (r ? ' · best ' + r.best + ' ' + (r.stars ? stars(r.stars) : '') : '') + '</span></div>'; };
+  return '<div class="top"><div class="brand"><span class="he" lang="he">יאללה</span><span class="t">Yalla Type</span><span class="sub" style="font-weight:400">Hebrew Typing Tutor</span></div><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="hintline" id="xmsg">' + esc(XMSG) + '</span><button class="btn small" data-act="savefile">Save</button><button class="btn small" data-act="loadfile">Load</button><input type="file" id="loadfile" accept=".json,application/json" hidden></div></div>' +
+    '<h2>Touch typing course <span class="he h2he" lang="he">קורס הקלדה</span></h2>' + courseCard() +
+    '<h2>Test <span class="he h2he" lang="he">מבחן</span></h2><div class="modes">' +
+    '<div class="mode"><h3>Type the sentence ' + '<span class="he" lang="he">העתיקו משפט</span></h3><p>Copy short Hebrew sentences to build rhythm, spaces and speed. The English shows up when you finish each one.</p><div class="meta"><span class="chip quiet">8 sentences</span>' + (lastWpm !== null ? '<span class="chip good">last ' + lastWpm + ' wpm</span>' : '') + '</div><div class="go"><button class="btn primary" data-act="start" data-v="s">Start</button></div></div>' +
+    '<div class="mode"><h3>Speed Test <span class="he" lang="he">מבחן מהירות</span></h3><p>A classic typing speed test. Type a stream of Hebrew words as fast and cleanly as you can until the clock runs out. Space moves to the next word.</p><div class="diffs">' + SPEED_DUR.map(d => { const r = store.speed[d]; return '<div class="diffrow"><button class="btn' + (d === 30 ? ' primary' : '') + '" data-act="speed" data-v="' + d + '">' + d + ' seconds</button><span class="hintline">' + (r ? 'best ' + r.best + ' wpm at ' + r.acc + '%' : 'no score yet') + '</span></div>'; }).join('') + '</div></div>' +
+    '</div><h2>Play <span class="he h2he" lang="he">משחקים</span></h2><div class="modes">' +
+    '<div class="mode"><h3>Word Blast <span class="he" lang="he">פיצוץ מילים</span></h3><p>An English word appears. Type its Hebrew match from the words on screen before time runs out. Fast answers add time, wrong words cost time, and new words appear as you clear the board.</p><div class="diffs">' + diffBtn('easy') + diffBtn('medium') + diffBtn('hard') + '</div></div>' +
+    '<div class="mode"><h3>Word Rain <span class="he" lang="he">גשם של מילים</span></h3><p>Hebrew words drift down with their English meaning. Type a word to blast it before it hits the ground. Higher levels bring longer words and faster rain.</p><div class="diffs">' + rdiffBtn('easy') + rdiffBtn('medium') + rdiffBtn('hard') + '</div></div>' +
+    '</div><h2>Progress <span class="he h2he" lang="he">התקדמות</span></h2><div class="stats">' +
+    '<div class="card"><div class="lbl">Typing speed, last sessions <span class="he" lang="he">מהירות</span></div><div class="big">' + (lastWpm !== null ? lastWpm : '–') + ' <small>wpm' + (bestWpm !== null ? ' · best ' + bestWpm : '') + '</small></div>' + spark(wpmVals) + '</div>' +
+    '<div class="card"><div class="lbl">Words found in the games <span class="he" lang="he">מילים</span></div><div class="big">' + met + ' <small>of ' + DECK.length + '</small></div><div class="bar"><i style="width:' + Math.round(100 * met / DECK.length) + '%"></i></div></div>' +
+    '<div class="card wide"><div class="lbl">Keys that trip you up <span class="he" lang="he">מקשים בעייתיים</span></div>' + (weak.length ? '<div class="weak">' + weak.map(w => '<span><span class="he">' + esc(w[0]) + '</span><small>' + Math.round(w[1]*100) + '% miss</small></span>').join('') + '</div>' : '<div class="hintline" style="margin-top:8px">Nothing flagged yet. Keys show up here after a few misses.</div>') + '</div>' +
+    '</div><details class="settings"><summary>Settings and progress backup · <span class="he" lang="he">הגדרות</span></summary><div class="form">' +
+    '<label>Keyboard style<select id="set-kbd"><option value="ansi"' + (s.kbd === 'ansi' ? ' selected' : '') + '>US (ANSI): wide Enter</option><option value="iso"' + (s.kbd === 'iso' ? ' selected' : '') + '>International (ISO): tall Enter, extra key by Z</option></select></label>' +
+    '<label>Punctuation in the sentence test<select id="set-punct"><option value="off"' + (s.punct !== 'on' ? ' selected' : '') + '>Off: words only</option><option value="on"' + (s.punct === 'on' ? ' selected' : '') + '>On: periods and question marks</option></select></label>' +
+    '<label>Key highlighting in lessons<select id="set-guide"><option value="help"' + (s.guide !== 'off' ? ' selected' : '') + '>Show the next key</option><option value="off"' + (s.guide === 'off' ? ' selected' : '') + '>Hide it</option></select></label>' +
+    '<div class="row full"><button class="btn small" data-act="reset">Reset all progress</button><span class="hintline">Progress is saved in this browser automatically. Use Save and Load at the top to move it to another device.</span></div>' +
+    '</div></details>';
+}
+
+function renderSession(){
+  const q = cur(), c = sess.c, m = sess.mode, total = sess.queue.length;
+  const head = '<div class="top"><div class="brand"><span class="he" lang="he">' + (m === 'k' ? 'אב' : 'משפט') + '</span><span class="t">' + (m === 'k' ? 'Lesson ' + (sess.lesson + 1) + ' · ' + esc(LESSONS[sess.lesson].t) : 'Type the sentence') + '</span></div><button class="btn" data-act="home">End session <kbd>Esc</kbd></button></div>' +
+    '<div class="progress"><span>' + (sess.i + 1) + ' / ' + total + '</span><div class="bar"><i style="width:' + Math.round(100 * sess.i / total) + '%"></i></div>@@LIVE@@</div>';
+  const tg = target(), L = m === 'k' ? LESSONS[sess.lesson] : null;
+  const Lc = sess.results.reduce((a, x) => a + x.len, 0), Ec = sess.results.reduce((a, x) => a + x.errors, 0), Tc = sess.results.reduce((a, x) => a + x.sec, 0);
+  const lp = c.done ? 0 : c.pos, le = c.done ? 0 : c.errors, typed = Lc + lp + Ec + le;
+  const acc = typed ? Math.round(100 * (Lc + lp) / typed) : null, wpm = Tc > 0 ? Math.round(Lc / Tc * 12) : null;
+  const tone = (v, goal) => v === null ? '' : v >= goal ? ' ok' : v >= goal * 0.9 ? ' warn' : ' bad';
+  const live = '<div class="live"><span class="pill' + (L ? tone(acc, PASS_ACC) : '') + '">Accuracy <b>' + (acc === null ? '–' : acc + '%') + '</b>' + (L ? ' <small>goal ' + PASS_ACC + '%</small>' : '') + '</span>' +
+    (wpm !== null ? '<span class="pill' + (L ? tone(wpm, L.goal) : '') + '">Speed <b>' + wpm + ' wpm</b>' + (L ? ' <small>goal ' + L.goal + '</small>' : '') + '</span>' : '') + '</div>';
+  const guide = m === 'k' ? store.set.guide !== 'off' : c.errAt > 0;
+  const w = m === 's' ? BY_HE[q.id] : null;
+  const intro = m === 'k' ? (sess.i === 0 && !c.done ? '<div class="homehint">' + esc(L.tip) + '</div>' : '') + '<div class="kind">' + esc(q.stage) + (L.keys && (q.stage === 'New keys' || q.stage === 'Mix them in') ? ' · <span class="he" lang="he" style="font-size:20px;letter-spacing:.1em;text-transform:none">' + esc(L.keys) + '</span>' : '') + '</div>' : '<div class="kind">Copy the sentence</div>';
+  const gl = m === 'k' && c.done ? glossFor(tg) : [];
+  const done = c.done ? '<div class="reveal">' + (w ? '<span class="sub">' + esc(w.se) + '</span>' : q.en ? '<span class="sub">' + esc(q.en) + '</span>' : '') + (gl.length ? '<div class="gloss">' + gl.map(g => '<span><span class="he" lang="he">' + esc(g.he) + '</span> ' + esc(g.en) + '</span>').join('') + '</div>' : '') + '<span class="hintline">' + Math.round(c.cpm / 5) + ' wpm · ' + c.errors + (c.errors === 1 ? ' mistake' : ' mistakes') + '</span><button class="btn primary" data-act="next">Continue <kbd>Space</kbd></button></div>' : '<div class="hintline">' + (c.last ? '<b style="color:var(--bad)">You typed ' + (c.last.got === ' ' ? 'space' : esc(c.last.got)) + ', expected ' + (c.last.want === ' ' ? 'space' : esc(c.last.want)) + '</b>' : m === 'k' ? 'Look at the text, not the keyboard. A wrong key does not advance. Aim for accuracy first.' : 'Read ahead while you type. The English appears when you finish.') + '</div>';
+  return head.replace('@@LIVE@@', live) + '<div class="sess"><div class="stage">' + intro + targetHtml(tg, c) + done + '</div>' + keyboard(c.done ? null : tg[c.pos], guide, m === 'k' && (L.kind === 'punct' || L.kind === 'nums')) + legend() + '</div>';
+}
+
+function gameCard(b){
+  const t = G.buf, match = t && b.he.startsWith(t), dim = t && !match;
+  let letters = '';
+  for(let i = 0; i < b.he.length; i++) letters += '<span class="c' + (match && i < t.length ? ' ok' : '') + '">' + esc(b.he[i]) + '</span>';
+  const bad = G.flash && Date.now() - G.flash < 400 && G.wrongHe === b.he;
+  return '<div class="gcard' + (dim ? ' dim' : '') + (bad ? ' bad' : '') + (G.fresh.has(b.he) ? ' fresh' : '') + '"><span class="he" lang="he">' + letters + '</span>' + (G.D.tr ? '<small>' + esc(b.tr) + '</small>' : '') + '</div>';
+}
+function renderGame(){
+  const D = G.D;
+  const head = '<div class="top"><div class="brand"><span class="he" lang="he">פיצוץ</span><span class="t">Word Blast · ' + D.label + '</span></div><button class="btn" data-act="home">Quit <kbd>Esc</kbd></button></div>';
+  if(G.over){
+    const win = G.over === 'win';
+    return head + '<div class="stage"><div class="kind">' + (win ? 'Level cleared · <span class="he" lang="he">שלב הושלם</span>' : 'Time is up · <span class="he" lang="he">נגמר הזמן</span>') + '</div><div class="prompt">' + (win ? stars(G.stars) : G.elim + ' of ' + G.goal + ' words') + '</div><div class="sumgrid" style="width:100%"><div class="card"><div class="big">' + G.score + '</div><div class="lbl">score</div></div><div class="card"><div class="big">' + G.elim + '</div><div class="lbl">words cleared</div></div><div class="card"><div class="big">' + G.bestStreak + '</div><div class="lbl">best streak</div></div><div class="card"><div class="big">' + G.wrongs + '</div><div class="lbl">wrong words</div></div></div>' +
+      '<div class="row" style="justify-content:center"><button class="btn primary" data-act="game" data-v="' + G.d + '">Play again <kbd>Space</kbd></button>' + (win && G.d !== 'hard' ? '<button class="btn" data-act="game" data-v="' + (G.d === 'easy' ? 'medium' : 'hard') + '">Next difficulty <kbd>N</kbd></button>' : '') + '<button class="btn" data-act="home">Home <kbd>H</kbd></button></div></div>' +
+      '<div class="card" style="margin-top:16px"><h2>Words you cleared</h2>' + (G.solved.length ? '<ul class="missed">' + G.solved.map(x => '<li><span class="he" lang="he">' + esc(x.he) + '</span><span>' + esc(x.en) + ' <small style="color:var(--muted)">' + esc(x.tr) + '</small></span></li>').join('') + '</ul>' : '<div class="hintline">None this round.</div>') + '</div>';
+  }
+  const hl = D.tr && G.target.he.startsWith(G.buf) ? G.target.he[G.buf.length] : null;
+  const bufHtml = G.buf ? G.buf.split('').map(ch => '<span class="c ok">' + esc(ch) + '</span>').join('') : '<span class="hintline">type the Hebrew word</span>';
+  return head + '<div class="hud"><div class="timer"><i id="tbar" class="' + (G.timeLeft < 10 ? 'low' : '') + '" style="width:' + (100 * G.timeLeft / G.cap) + '%"></i></div><b id="ttxt" class="ttxt">' + G.timeLeft.toFixed(1) + ' s</b><span id="gmsg" class="gmsg">' + esc(G.msg) + '</span></div>' +
+    '<div class="hudrow"><span>Score <b>' + G.score + '</b></span><span>Streak <b>' + G.streak + '</b></span><span>Cleared <b>' + G.elim + ' / ' + G.goal + '</b></span></div>' +
+    '<div class="stage game"><div class="kind">Find the Hebrew word for' + (G.target.redo ? ' · second try ↺' : '') + '</div><div class="prompt">' + esc(G.target.en) + '</div>' +
+    '<div class="board' + (G.flash && Date.now() - G.flash < 300 && !G.wrongHe ? ' shake' : '') + '">' + G.board.map(gameCard).join('') + '</div>' +
+    '<div class="typed he" dir="rtl" lang="he">' + bufHtml + '</div><div class="hintline">Backspace undoes a letter. Finishing the wrong word costs ' + D.pen + ' seconds.</div></div>' +
+    '<div class="sess" style="margin-top:16px">' + keyboard(hl, !!hl) + legend() + '</div>';
+}
+
+function renderSummary(){
+  const s = sess.summary, m = sess.mode;
+  const tile = (v, l) => '<div class="card"><div class="big">' + v + '</div><div class="lbl">' + l + '</div></div>';
+  const tiles = tile(s.n, m === 'k' ? 'lines' : 'sentences') + tile(Math.round(s.cpm / 5), 'words per minute') + tile(s.acc + '%', 'accuracy');
+  let courseMsg = '';
+  if(m === 'k'){
+    const L = LESSONS[sess.lesson], wpm = Math.round(s.cpm / 5);
+    courseMsg = '<div class="card" style="margin-top:16px"><span class="pill ' + (s.passed ? 'g4' : 'g2') + '">' + (s.passed ? 'Lesson passed' : 'Not yet') + '</span><p style="margin:8px 0 0">' + (s.passed ? 'You reached ' + wpm + ' wpm at ' + s.acc + '% accuracy.' : 'You need ' + L.goal + ' wpm at ' + PASS_ACC + '% accuracy to pass. You typed ' + wpm + ' wpm at ' + s.acc + '%. ' + (s.acc < PASS_ACC ? 'Slow down a little and aim for accuracy first.' : 'Accuracy is good, so push the speed a bit.')) + '</p></div>';
+  }
+  const again = m === 'k' && s.passed && sess.lesson < LESSONS.length - 1 ? '<button class="btn primary" data-act="nextlesson">Next lesson <kbd>Space</kbd></button><button class="btn" data-act="again">Repeat lesson <kbd>R</kbd></button>' : '<button class="btn primary" data-act="again">' + (m === 'k' ? 'Repeat lesson' : 'Another round') + ' <kbd>Space</kbd></button>';
+  return '<div class="top"><div class="brand"><span class="he" lang="he">כל הכבוד</span><span class="t">Session complete</span></div></div><div class="sumgrid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + tiles + '</div>' + courseMsg + '<div class="row" style="margin-top:16px">' + again + '<button class="btn" data-act="home">Home <kbd>H</kbd></button></div>';
+}
+
+
+function fitTarget(){
+  const el = document.querySelector('.target'); if(!el) return;
+  el.style.fontSize = ''; el.style.maxWidth = '';
+  const rows = () => { const t = new Set(); el.querySelectorAll(':scope > .w').forEach(w => t.add(w.offsetTop)); return t.size; };
+  if(rows() <= 1) return;
+  const base = parseFloat(getComputedStyle(el).fontSize);
+  for(let fs = base - 1; fs >= base * 0.62; fs--){ el.style.fontSize = fs + 'px'; if(rows() <= 1) return; }
+  el.style.fontSize = '';
+  const n = rows(); let lo = 0, hi = el.clientWidth;
+  for(let k = 0; k < 12; k++){ const mid = (lo + hi) / 2; el.style.maxWidth = mid + 'px'; if(rows() > n) lo = mid; else hi = mid; }
+  el.style.maxWidth = Math.ceil(hi) + 'px';
+}
+window.addEventListener('resize', fitTarget);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTarget);
+function render(){
+  app.innerHTML = view === 'home' ? renderHome() : view === 'session' ? renderSession() : view === 'game' ? renderGame() : view === 'rain' ? renderRain() : view === 'speed' ? renderSpeed() : renderSummary();
+  fitTarget();
+  if(view === 'game' && G) G.fresh = new Set();
+  if(view === 'speed' && SP && !SP.over) renderSpeedWords();
+  if(view === 'rain' && R && !R.over){ const f = rainField(); if(f) R.words.forEach(w => { if(w.el) f.appendChild(w.el); }); }
+}
+render();
+</script>
+</body>
+</html>
