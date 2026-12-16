@@ -41,7 +41,7 @@ Assets:
 
 ## /yalla
 
-`yalla/index.html` is Yalla Type, a Hebrew typing tutor (served at innerfield.com/yalla/ and, through a proxy rule, at yalla.innerfield.com). It is a single self-contained HTML file with vanilla JS and no build step; the only external request is Google Fonts.
+`yalla/index.html` is Yalla Type, a Hebrew typing tutor (served at innerfield.com/yalla/ and at yalla.innerfield.com, which is its own nginx server block on the Droplet with the document root set to this folder). It is a single self-contained HTML file with vanilla JS and no build step; the only external request is Google Fonts.
 
 - Progress is saved in the browser's local storage (key `ivritkeys.v1`, kept from an earlier name so existing progress survives). Local storage is per origin, so progress on innerfield.com/yalla/ and on yalla.innerfield.com is separate; the Save and Load buttons on the home screen move it between them.
 - Hebrew content (vocabulary, sentences, lesson text) lives in the `DECK_RAW`, `BANK_RAW`, `QS`, `XS`, `APOS` and `NUMS` constants in the script.
