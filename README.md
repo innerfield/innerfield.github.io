@@ -30,3 +30,11 @@ Assets:
 - `projects/loot-content.js`: what the chest holds. Add a project by adding an item with `rarity: 'artifact'`, `bound: true` and `visit: { href }`, plus its icon in `projects/assets/loot/`.
 - `projects/assets/`: scene images and loot pieces (lossy WebP; lossless masters and the scripts that cut them are kept outside the repo).
 - "Back to Home" links to `/`.
+
+## /excelauditor
+
+`excelauditor/index.html` is the page for Gil’s Excel Auditor (served at innerfield.com/excelauditor/): a one-page site drawn as an Excel workbook, with an animated precedent trace in the hero and the Settings dialog drawn in HTML. It is a single self-contained HTML file, no build step.
+
+- `excelauditor/Auditor.xlam`: the add-in the Download buttons link to. Replace this file to publish a new version, and update the version and date on the page.
+- `excelauditor/icons/`: Excel version icons and the Windows and Mac icons.
+- `excelauditor/img/head.png`: the head icon on the “Return to innerfield.com” button.

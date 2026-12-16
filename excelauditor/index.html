@@ -1,0 +1,3026 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Gil’s Excel Auditor</title>
+<meta content="A free Excel add-in for Windows and Mac: a precedent and dependent tracer that follows formulas across sheets and workbooks and breaks dense formulas down reference by reference, plus keyboard formatting shortcuts for modelers. Inspired by DealMaven FastTrack." name="description"/>
+<meta content="#0a246a" name="theme-color"/>
+<link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='white'/%3E%3Cpath d='M0 10.5h32M0 21.5h32M10.5 0v32M21.5 0v32' stroke='%23c8c8c8'/%3E%3Crect x='10.5' y='10.5' width='11' height='11' fill='none' stroke='%230a7a3a' stroke-width='3'/%3E%3C/svg%3E" rel="icon"/>
+<style>
+:root{
+  --line:#d4d4d4;        /* gridlines */
+  --head:#f1f1f1;        /* row and column headers, header cells */
+  --headline:#bdbdbd;
+  --ink:#000;
+  --dim:#595959;
+  --in:#0000ff;          /* typed-in values: blue */
+  --lk:#0a7a3a;          /* links to other sheets: green. Also the selection border */
+  --input:#ffffcc;       /* input-cell yellow */
+  --sel:#dde7f6;
+  --font:"Times New Roman",Times,"Liberation Serif","Nimbus Roman","TeX Gyre Termes",serif;
+  --ui:Tahoma,Verdana,"Segoe UI","DejaVu Sans",Geneva,sans-serif;
+  --face:#d4d0c8;        /* classic Windows button face */
+  --navy:#0a246a;        /* title bar and section header rows */
+  --hdr:#dce6f1;         /* table header rows */
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:light;scroll-padding-top:62px;scroll-padding-bottom:48px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:#fff;color:var(--ink)}
+a{color:var(--in);text-underline-offset:2px}
+a[href^="#"]{color:var(--lk)}
+:focus-visible{outline:2px solid var(--in);outline-offset:1px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:8px;top:-60px;z-index:40;background:#000;color:#fff;padding:6px 10px;font:14px var(--ui)}
+.skip:focus{top:4px}
+
+/* ---- The grid. One row is --rh tall and one column --cw wide; everything below is sized in those units. ---- */
+.app{container-type:inline-size;overflow-x:clip}
+.book{
+  --hero-text:1 / -1; --hero-fig:1 / -1;
+  --rh:24px; --gut:30px; --a:0px; --n:5; --cw:58px;
+  --prose:5; --side:5; --sidecol:1 / -1; --dl:4; --wn:5; --gapw:0px;
+  --in-n:5; --maccol:1 / -1; --piccol:1 / -1; --on:5;
+  --rows-ribbon:3; --rows-set:16; --rows-tracer:7; --pspan:5; --capcol:1 / -1;
+  --why-dt:1 / -1; --why-dd:1 / -1; --qd:1 / -1; --qa:1 / -1;
+  --o1:1 / span 2; --o2:3 / span 3; --o3:6 / -1;
+  --sa:1; --sm:1; --sw:1; --sx:1; --sd:1;
+}
+@media (min-width:480px){.book{--n:6;--prose:6;--side:6;--wn:6;--in-n:6;--on:6;--rows-ribbon:4;--rows-set:14;--rows-tracer:9;--pspan:6}}
+@media (min-width:600px){.book{--n:8;--prose:8;--side:8;--wn:8;--in-n:8;--on:7;--piccol:1 / span 7;--rows-ribbon:5;--rows-set:14;--rows-tracer:12;--pspan:8}}
+@media (min-width:760px){.book{--n:9;--gut:44px;--a:24px;--cw:74px;--prose:7;--side:7;--dl:3;--wn:7;--in-n:7;--on:7;--rows-ribbon:6;--rows-set:14;--rows-tracer:17;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1}}
+@media (min-width:940px){.book{--hero-text:1 / span 5;--hero-fig:6 / span 6;--n:11;--cw:77px;--prose:6;--side:5;--sidecol:7 / span 5;--wn:6;--on:6;--in-n:5;--maccol:7 / span 5;--piccol:7 / span 5;
+  --rows-ribbon:8;--rows-tracer:14;--pspan:7;--capcol:span 3 / -1;--why-dt:1 / span 2;--why-dd:3 / -1;--qd:1 / span 4;--qa:5 / -1;
+  --o1:1 / span 2;--o2:3 / span 2;--o3:5 / -1;--sa:2;--sm:2;--sw:2;--sx:2;--sd:3}}
+@supports (width:round(down,10px,1px)){
+  .book{--cw:round(down,calc((100cqw - var(--gut) - var(--a)) / var(--n)),1px)}
+}
+@media (min-width:1180px){.book{--hero-text:1 / span 6;--hero-fig:8 / span 6;--n:13;--cw:80px;--prose:7;--side:5;--sidecol:9 / span 5;--gapw:var(--cw);--wn:7;--on:7;--in-n:6;--maccol:8 / span 6;--piccol:8 / span 6;
+  --rows-ribbon:9;--rows-set:14;--rows-tracer:18;--pspan:9;--why-dt:1 / span 3;--why-dd:4 / -1;--o2:3 / span 3;--o3:6 / -1;--sa:3;--sm:2;--sw:2;--sx:2;--sd:4}}
+
+/* ---- Window furniture: title bar, toolbar, formula bar, column letters, row numbers, sheet tabs ---- */
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:26px;padding:0 3px 0 6px;
+  background:linear-gradient(to right,var(--navy),#a6caf0);color:#fff;font:700 13px/26px var(--ui)}
+.tb-name{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-name svg{flex:none;width:16px;height:16px}
+.tb-btns{display:flex;gap:2px}
+.tb-btns i{display:block;width:16px;height:14px;background:var(--face);color:#000;font:700 11px/13px var(--ui);text-align:center;font-style:normal;
+  box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+.tb-btns i:last-child{margin-left:2px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 6px;background:var(--face);border-bottom:1px solid #808080;box-shadow:inset 0 1px #fff;font:12px var(--ui)}
+.tsep{width:2px;height:22px;margin:0 3px;border-left:1px solid #808080;border-right:1px solid #fff}
+.tinfo{margin-left:auto;color:#333;padding-right:4px}
+@media (max-width:640px){.toolbar .btn:not(.def),.tsep{display:none}.tinfo{margin-left:4px}}
+@media (max-width:420px){.tinfo{display:none}}
+
+/* Pixel icons, drawn on a 16-pixel grid and shown at 1x or 2x so the pixels stay crisp */
+.pxi16{flex:none;width:16px;height:16px}
+.pxi32,.hdi{flex:none;width:32px;height:32px}
+h2.tall.hd span{gap:10px}
+@media (min-width:760px){.compat{--platspan:3}}
+.compat-sub{grid-column:1 / -1}
+.compat-sub>.compat{margin-top:0}
+.compat-sub>h3{width:calc(var(--n)*var(--cw))}
+.compat{display:grid;grid-template-columns:repeat(var(--n),var(--cw));width:calc(var(--n)*var(--cw))}
+.compat .c{white-space:nowrap}
+.compat .un{color:var(--dim)}
+.compat .plat{grid-column:1 / span var(--platspan,3)}
+.compat .c svg{display:inline-block;vertical-align:-2px;margin-right:6px}
+.cells .osi{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:7px}
+/* Each version's own icon, from the icons folder; until a file is there, the generic icon shows instead */
+.vi{position:relative;display:inline-block;width:23px;height:16px;vertical-align:-2px}
+.compat .vi svg{position:absolute;left:0;top:0;margin:0}
+.vi img{position:absolute;left:0;top:0;width:16px;height:16px;object-fit:contain;background:#fff}
+@media (max-width:599px){.compat .plat{grid-column:1 / -1}}
+/* Classic Windows push buttons */
+a.btn,.btn{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 12px;background:var(--face);color:#000;
+  font:12px/18px var(--ui);text-decoration:none;white-space:nowrap;cursor:default;
+  box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+.btn svg{flex:none;width:14px;height:14px}
+.btn.def{outline:1px solid #000;outline-offset:0}
+a.btn:hover{color:#000}
+.btn:active{box-shadow:inset 1px 1px #404040,inset -1px -1px #fff,inset 2px 2px #808080,inset -2px -2px #dfdfdf;padding:4px 11px 2px 13px}
+.btn:focus-visible{outline:1px dotted #000;outline-offset:-5px}
+.btn.def:focus-visible{box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf,0 0 0 1px #000}
+.btn.big{min-height:38px;padding:6px 18px;font-size:14px;font-weight:700;gap:8px}
+.btn.big svg{width:16px;height:16px}
+.btn.big:active{padding:7px 17px 5px 19px}
+.chrome{position:sticky;top:0;z-index:30}
+.fbar{display:flex;height:30px;background:#fff;border-bottom:1px solid #808080;font:12px/29px var(--ui)}
+.fbar .name{flex:none;width:calc(var(--gut) + var(--a) + var(--cw));padding:0 8px;border-right:1px solid var(--headline);white-space:nowrap;overflow:hidden}
+.fbar .fx{flex:none;padding:0 12px;font:italic 15px/29px "Times New Roman",serif;color:#444;border-right:1px solid #c0c0c0}
+.fbar .ftext{flex:1;min-width:0;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/29px var(--ui)}
+.colhead{display:flex;height:20px;overflow:hidden;background:var(--face);border-bottom:1px solid #808080;font:11px/19px var(--ui);color:#000;counter-reset:col}
+.colhead i{flex:none;width:var(--cw);border-right:1px solid #808080;box-shadow:inset 1px 1px #fff;text-align:center;font-style:normal;counter-increment:col}
+.colhead i::before{content:counter(col,upper-alpha)}
+.colhead .corner{width:var(--gut);counter-increment:none;position:relative}
+.colhead .corner::before{content:"";position:absolute;right:3px;bottom:3px;border:5px solid transparent;border-right-color:#a6a6a6;border-bottom-color:#a6a6a6}
+.colhead .ca{width:var(--a)}
+@media (max-width:759px){.colhead .ca{display:none}}
+
+.sheet{position:relative}
+.rownums{position:absolute;left:0;top:0;bottom:0;width:var(--gut);overflow:hidden;white-space:pre-line;text-align:center;
+  font:11px/var(--rh) var(--ui);color:#000;border-right:1px solid #808080;
+  background:linear-gradient(to bottom,transparent calc(var(--rh) - 1px),#808080 0) 0 0/100% var(--rh),linear-gradient(to bottom,#fff 1px,transparent 1px) 0 0/100% var(--rh),var(--face)}
+.rownums.built{white-space:normal;background:var(--face)}
+.rownums.built div{display:flex;align-items:center;justify-content:center;border-bottom:1px solid #808080;box-shadow:inset 0 1px #fff}
+.rownums div.hot,.colhead i.hot{background:#f9d58e;font-weight:700}
+.colhead i.hot2,.rownums div.hot2{background:#f9d58e;font-weight:700}
+.cells{position:relative;display:block;margin-left:var(--gut);padding:0;font:17px/var(--rh) var(--font);
+  background:linear-gradient(to right,transparent calc(var(--cw) - 1px),var(--line) 0) calc(var(--a) - var(--cw)) 0/var(--cw) 100%,#fff}
+.band,.tall{padding-left:var(--a)}
+.band{background:linear-gradient(to bottom,transparent calc(var(--rh) - 1px),var(--line) 0) 0 0/100% var(--rh)}
+.blank{height:var(--rh)}
+.g.band{width:auto}
+/* A single taller row, like dragging a row header down in Excel */
+.tall{position:relative;height:var(--th);background:linear-gradient(to top,var(--line) 1px,transparent 1px)}
+.tall.title{--th:60px}
+.tall.title h1{height:100%;margin:0}
+.tall.title h1 span{display:inline-flex;align-items:flex-end;height:calc(100% - 1px);padding:0 8px 7px 6px;background:#fff;
+  font:700 38px/1 var(--font);color:var(--navy)}
+.blank{position:relative}
+@media (max-width:759px){.colhead i:nth-child(3){background:#f9d58e;font-weight:700}}
+.selbox{position:absolute;left:-1px;top:-1px;width:calc(var(--cw) + 1px);height:calc(100% + 1px);border:2px solid var(--lk);pointer-events:none}
+.selbox.live{z-index:1;height:auto;transition:none}
+.selbox .rng{position:absolute;inset:0;background:rgba(10,122,58,.10)}
+.selbox.multi .rng{display:block}
+.selbox:not(.multi) .rng{display:none}
+.cells.picking{cursor:cell}
+.cells.picking a,.cells.picking .btn{cursor:pointer}
+@media (min-width:760px){.selbox{width:calc(var(--a) + 1px)}}
+.selbox::after{content:"";position:absolute;right:-4px;bottom:-4px;width:6px;height:6px;background:var(--lk);border:1px solid #fff}
+h2.tall.hd{--th:40px;margin:0}
+h2.tall.hd span{display:flex;align-items:center;width:calc(var(--n)*var(--cw) - 1px);height:calc(100% - 1px);padding:0 6px;
+  background:var(--navy);color:#fff;font:700 21px/1 var(--font)}
+
+.tabs{position:sticky;bottom:0;z-index:30;display:flex;align-items:flex-start;height:30px;padding-left:var(--gut);background:var(--face);border-top:1px solid #808080;
+  font:12px/22px var(--ui);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;margin-top:-1px;padding:0 12px;color:#000;text-decoration:none;white-space:nowrap;background:var(--face);
+  border:1px solid #808080;border-top:0;border-left:0;box-shadow:inset 1px 0 #fff}
+.tabs a:first-child{border-left:1px solid #808080}
+.tabs a:hover{text-decoration:underline}
+.tabs a[aria-current]{background:#fff;font-weight:700;height:25px;border-color:#000;box-shadow:none}
+.tabs a:focus-visible{outline-offset:-3px}
+
+/* ---- Cells ---- */
+.cells *{margin:0}
+.cells ul,.cells ol{padding:0;list-style:none}
+.cells code,.cells sup,.cells b,.cells i,.cells em{line-height:0}
+.g{display:grid;grid-template-columns:repeat(var(--n),var(--cw));width:calc(var(--n)*var(--cw))}
+/* A cell, or a merged range. It paints itself white up to, but not over, the gridline on its right and bottom edge. */
+.c{position:relative;display:block;min-width:0;padding:0 6px;grid-column:span var(--s,1);overflow-wrap:break-word;
+  background:linear-gradient(var(--fill,transparent),var(--fill,transparent)) 0 0/calc(100% - 1px) calc(100% - 1px) no-repeat}
+/* The white behind each line of text. Times New Roman and its metric twins (Liberation Serif, Tinos) have a
+   content box 1.107em tall, so this padding fills the row from its top edge down to, but not over, its bottom gridline. */
+.cx{background:var(--fill,#fff);-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  padding:max(0px,calc((var(--rh) - 1.107em) / 2)) 3px max(0px,calc((var(--rh) - 1.107em) / 2 - 1px));margin:0 -3px}
+.h{--fill:var(--hdr);font-weight:700}
+.bb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#000;z-index:1}
+.in{color:var(--in)}
+.lk{color:var(--lk)}
+.num{text-align:right}
+.dimtx{color:var(--dim);font-style:italic}
+.k{white-space:nowrap}
+.k i{color:var(--dim)}
+.none{color:var(--dim);font-style:italic}
+
+.t{display:grid;grid-template-columns:repeat(var(--tn),var(--cw));width:calc(var(--tn)*var(--cw))}
+.r,.rg{display:contents}
+.col{grid-column:1 / span var(--prose);align-self:start}
+.col>*+*{margin-top:var(--rh)}
+.side{grid-column:var(--sidecol);align-self:start}
+.side>*+*{margin-top:var(--rh)}
+.full{grid-column:1 / -1}
+.full>*+*{margin-top:var(--rh)}
+.why-g{width:calc(var(--n)*var(--cw))}
+.why-intro{grid-column:1 / -1}
+.l2{grid-column:1 / span 2}
+.r3{grid-column:3 / -1}
+
+/* Top of the sheet */
+.hero{padding-bottom:calc(var(--rh)*3)}
+.hero .sub{grid-column:1 / -1;font-style:italic}
+.hero .sub::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#000;z-index:1}
+.hero>*:not(.sub){margin-top:var(--rh)}
+
+.dlrow{display:grid;grid-template-columns:repeat(var(--prose),var(--cw));width:calc(var(--prose)*var(--cw))}
+.dl{grid-column:span var(--dl);display:flex;align-items:center;height:calc(var(--rh)*2);--fill:transparent;--rl:transparent;padding-left:6px}
+.fine{color:var(--dim)}
+/* The tracer, drawn the way the dialog looks in Excel, floating over the grid */
+.hero-fig{align-self:start}
+.hero .col{grid-column:var(--hero-text)}
+.hero .hero-fig{grid-column:var(--hero-fig)}
+.hero .dlrow{grid-template-columns:repeat(var(--dl),var(--cw));width:auto}
+
+/* The animated workbook. Drawn at 480 x 480 and scaled down to fit narrower screens. */
+.mwrap{position:relative;width:calc(100% - 1px);max-width:481px;height:calc(var(--rh)*20)}
+.hero-fig.live>.dlg{display:none}
+.hero-fig>.mwrap{margin-top:0}
+.hero .hero-fig{position:relative;z-index:3}
+@media (min-width:940px){.hero .hero-fig{margin-left:28px}}
+/* Beside the text, the window starts level with the title row (60px) above the subtitle row */
+/* (the 12px below brings the band back to whole rows, since the title row is 60px) */
+@media (min-width:940px){.hero .hero-fig{margin-top:calc(-60px - var(--rh));margin-bottom:12px}}
+.mws{position:absolute;left:0;top:0;width:481px;height:481px;transform-origin:0 0}
+.mw{position:absolute;left:0;top:0;width:480px;height:480px;overflow:hidden;background:#fff;
+  border:1px solid #6d6d6d;box-shadow:0 10px 28px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.12);font:11px/1 Tahoma,Verdana,"Segoe UI","DejaVu Sans",sans-serif;color:#000;
+  user-select:none;-webkit-user-select:none}
+.mw-title{display:flex;align-items:center;gap:6px;height:22px;padding:0 3px 0 6px;background:linear-gradient(to right,var(--navy),#a6caf0);color:#fff;font-weight:700}
+.mw-title span{flex:1;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.mw-say{font-style:normal;font-weight:400}
+.mw-pp{flex:none;width:20px;height:16px;padding:0;border:0;background:var(--face);color:#000;font:700 9px/16px Tahoma,Verdana,sans-serif;cursor:pointer;
+  box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+.mw-pp:active{box-shadow:inset 1px 1px #404040,inset -1px -1px #fff}
+.mw-pp:focus-visible{outline:1px dotted #fff;outline-offset:1px}
+.mw-fbar{display:flex;height:24px;border-bottom:1px solid #a0a0a0;line-height:23px}
+.mw-name{flex:none;width:86px;padding:0 5px;border-right:1px solid #a0a0a0;white-space:nowrap;overflow:hidden}
+.mw-fx{flex:none;padding:0 8px;font:italic 13px/23px "Times New Roman",serif;color:#444;border-right:1px solid #d0d0d0}
+.mw-ftext{flex:1;min-width:0;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;font-size:11.5px}
+.mw-head{position:absolute;left:0;right:0;top:47px;height:18px;background:var(--face);border-bottom:1px solid #808080}
+.mw-head i,.mw-rn i{position:absolute;font-style:normal;text-align:center;color:#000;background:var(--face)}
+.mw-head i{top:0;height:17px;line-height:17px;border-right:1px solid #a0a0a0;box-shadow:inset 1px 1px #fff}
+.mw-head i.hot,.mw-rn i.hot{background:#f9d58e;font-weight:700}
+.mw-grid{position:absolute;left:0;right:0;top:66px;height:372px;overflow:hidden;font:11.5px/20px Arial,Helvetica,"Liberation Sans",sans-serif;
+  background:linear-gradient(to bottom,transparent 19px,#dadada 0) 26px 0/100% 20px}
+.mw-rn{position:absolute;left:0;top:0;bottom:0;width:26px;background:var(--face);border-right:1px solid #808080;z-index:2}
+.mw-rn i{left:0;width:25px;height:20px;line-height:19px;border-bottom:1px solid #a0a0a0;box-shadow:inset 0 1px #fff}
+.mw-vl{position:absolute;top:0;bottom:0;width:1px;background:#dadada}
+.mw-c{position:absolute;height:19px;padding:0 4px;white-space:nowrap;overflow:hidden;text-align:right;background:#fff}
+.mw-c.t{text-align:left;overflow:visible;background:transparent;z-index:1}
+.mw-c.t span{background:#fff;padding-right:2px}
+.mw-c.in{color:#0000ff}.mw-c.lk{color:#0a7a3a}.mw-c.b{font-weight:700}.mw-c.it{font-style:italic}
+.mw-c.hdr{background:#dce6f1}.mw-c.bt{box-shadow:inset 0 1px #000}.mw-c.bb{box-shadow:inset 0 -1px #000}
+.mw-frz{position:absolute;left:0;right:0;height:2px;background:#9a9a9a;z-index:2}
+.mw-sel{position:absolute;border:2px solid #0a7a3a;z-index:3;pointer-events:none}
+.mw-sel::after{content:"";position:absolute;right:-4px;bottom:-4px;width:5px;height:5px;background:#0a7a3a;border:1px solid #fff}
+.mw-pbox{position:absolute;border:1.5px solid #0000ff;z-index:3}
+.mw-rng{position:absolute;background:rgba(10,122,58,.12);border:1px solid #0a7a3a;z-index:3}
+.mw-arrows{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+.mw-arrows .ln{fill:none;stroke:#0000ff;stroke-width:1.6}
+.mw-arrows .ln.ext{stroke:#000;stroke-dasharray:4 3}
+.mw-arrows .hd,.mw-arrows .dot{fill:#0000ff}
+.mw-arrows .ehd{fill:#000}
+@media (prefers-reduced-motion:no-preference){
+  .mw-arrows .ln.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:mwdraw .11s linear forwards}
+  .mw-arrows .late{opacity:0;animation:mwfade .05s linear .1s forwards}
+}
+@keyframes mwdraw{to{stroke-dashoffset:0}}
+@keyframes mwfade{to{opacity:1}}
+.mw-tabs{position:absolute;left:0;right:0;bottom:20px;height:22px;padding-left:26px;display:flex;background:var(--face);border-top:1px solid #808080}
+.mw-tabs span{margin-top:-1px;padding:0 10px;line-height:20px;border:1px solid #808080;border-top:0;border-left:0;box-shadow:inset 1px 0 #fff;white-space:nowrap}
+.mw-tabs span:first-child{border-left:1px solid #808080}
+.mw-tabs span.on{background:#fff;font-weight:700;border-color:#000;box-shadow:none;height:21px}
+.mw-status{position:absolute;left:0;right:0;bottom:0;height:20px;padding:0 8px;line-height:19px;background:var(--face);border-top:1px solid #fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mw-key{position:absolute;right:10px;top:76px;z-index:8;padding:6px 10px;border-radius:5px;background:rgba(20,20,20,.82);color:#fff;
+  font:700 13px/1 Tahoma,Verdana,sans-serif;opacity:0;transition:opacity .15s}
+.mw-key.on{opacity:1}
+.mw-key kbd{display:inline-block;margin:0 2px;padding:3px 6px;border:1px solid #888;border-radius:3px;background:#3a3a3a;font:inherit}
+/* the tracer dialog inside the animation */
+.md{position:absolute;left:186px;width:322px;top:304px;z-index:6;background:#f0f0f0;border:1px solid #b9b9b9;border-radius:7px;overflow:hidden;
+  box-shadow:0 8px 22px rgba(0,0,0,.25);font:11px/1.25 "Segoe UI",Tahoma,"DejaVu Sans",sans-serif}
+.md-t{display:flex;justify-content:space-between;align-items:center;height:24px;padding:0 9px;background:#f3f1f6;font-size:11.5px}
+.md-t svg{width:9px;height:9px}
+.md-b{padding:3px 9px 9px;display:flex;flex-direction:column;gap:5px}
+.md-box{background:#fff;border:1px solid;border-color:#6d6d6d #fff #fff #6d6d6d;box-shadow:inset 1px 1px #a0a0a0;padding:3px 6px 3px 9px;
+  font:11.5px/16px Arial,Helvetica,"Liberation Sans",sans-serif;overflow-wrap:anywhere}
+.md-box.f1{height:66px;overflow:hidden;position:relative;font-size:11px;line-height:16px}
+.md-box.f2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-box mark{background:#99c4ec;color:inherit}
+.md-list{margin:0;padding:2px;list-style:none;background:#fff;border:1px solid;border-color:#6d6d6d #fff #fff #6d6d6d;box-shadow:inset 1px 1px #a0a0a0;height:57px;overflow:hidden;position:relative}
+.md-list li{padding:0 0 0 12px;font:11.5px/17px Arial,Helvetica,"Liberation Sans",sans-serif;white-space:nowrap}
+.md-list li.on{background:#3a78d6;color:#fff;outline:1px dotted #f0c040;outline-offset:-1px}
+.md-row{display:flex;gap:4px}
+.md-row span{flex:1;font-size:10px;padding:0 2px;display:flex;align-items:center;justify-content:center;height:21px;white-space:nowrap;background:#e8e8e8;
+  box-shadow:inset -1px -1px #6d6d6d,inset 1px 1px #fff,inset -2px -2px #a0a0a0,inset 2px 2px #f6f6f6}
+.md-row span.off{color:#a0a0a0;text-shadow:1px 1px #fff}
+.md-row span.press{box-shadow:inset 1px 1px #6d6d6d,inset -1px -1px #fff,inset 2px 2px #a0a0a0;background:#dcdcdc}
+.md-row.r2 span:first-child{flex:.6}
+.dlg{position:relative;z-index:2;width:calc(100% - 1px);max-width:440px;height:calc(var(--rh)*15);display:flex;flex-direction:column;
+  background:#f0f0f0;border:1px solid #b9b9b9;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.12);
+  font:12.5px/1.25 "Segoe UI",Tahoma,"DejaVu Sans",sans-serif;color:#000;overflow:hidden}
+.dlg-title{display:flex;align-items:center;justify-content:space-between;gap:10px;height:34px;flex:none;padding:0 12px 0 11px;background:#f3f1f6;font-size:13px}
+.dlg-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg-title svg{flex:none;width:11px;height:11px}
+.dlg-body{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0;padding:4px 11px 11px}
+.dlg-box{background:#fff;border:1px solid;border-color:#6d6d6d #fff #fff #6d6d6d;box-shadow:inset 1px 1px #a0a0a0;padding:4px 8px 4px 14px;
+  font-size:13px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg-box.f1{flex:1.5;min-height:66px;white-space:normal;overflow-wrap:break-word}
+.dlg-box mark{background:#99c4ec;color:inherit}
+.dlg-listwrap{flex:1.35;min-height:70px;display:flex;background:#fff;border:1px solid;border-color:#6d6d6d #fff #fff #6d6d6d;box-shadow:inset 1px 1px #a0a0a0;overflow:hidden}
+.cells .dlg-list{flex:1;min-width:0;padding:2px 2px 0}
+.dlg-list li{padding:0 0 0 20px;font-size:13px;line-height:18px;white-space:nowrap}
+.dlg-list li.on{background:#3a78d6;color:#fff;outline:1px dotted #f0c040;outline-offset:-1px}
+.dlg-scroll{flex:none;width:17px;display:flex;flex-direction:column;background:#f0f0f0;border-left:1px solid #e0e0e0}
+.dlg-scroll b{display:block;background:#f0f0f0;box-shadow:inset -1px -1px #6d6d6d,inset 1px 1px #fff,inset -2px -2px #a0a0a0}
+.dlg-scroll .up,.dlg-scroll .dn{height:17px;flex:none;position:relative}
+.dlg-scroll .up::after,.dlg-scroll .dn::after{content:"";position:absolute;left:4px;top:6px;border:4px solid transparent}
+.dlg-scroll .up::after{border-bottom:4px solid #000;border-top:0}
+.dlg-scroll .dn::after{border-top:4px solid #000;border-bottom:0}
+.dlg-scroll .thumb{height:40%;margin:1px 0}
+.dlg-row{display:flex;gap:9px;flex:none}
+.wb{flex:1;display:flex;align-items:center;justify-content:center;height:27px;padding:0 4px;white-space:nowrap;overflow:hidden;
+  background:#e8e8e8;box-shadow:inset -1px -1px #6d6d6d,inset 1px 1px #fff,inset -2px -2px #a0a0a0,inset 2px 2px #f6f6f6}
+.wb.off{color:#a0a0a0;text-shadow:1px 1px #fff}
+.wb u{text-underline-offset:1px}
+.dlg-row.r2{gap:7px}
+.dlg-row.r2 .wb:first-child{flex:.55}
+@media (max-width:379px){
+  .dlg{height:calc(var(--rh)*19)}
+  .dlg-row{flex-wrap:wrap;row-gap:6px}
+  .dlg-row .wb,.dlg-row.r2 .wb:first-child{flex:1 1 40%}
+}
+@media (max-width:479px){.dlg-box{font-size:11.5px;line-height:16px;padding-left:8px}.dlg-list li{font-size:12px;line-height:17px;padding-left:12px}}
+@media (max-width:479px){.dlg{font-size:11px}.dlg-row{gap:5px}.dlg-row.r2{gap:4px}.wb{padding:0 2px}.dlg-title{font-size:12px}}
+
+
+/* Sections: a tall header row, then a band of ordinary rows */
+.body{padding-bottom:calc(var(--rh)*2)}
+.body>*{margin-top:var(--rh)}
+h3.c{font-size:inherit;font-weight:700}
+
+/* How the tracer reads a formula */
+.ex{--tn:var(--en);grid-column:1 / -1}
+.ex .ref{grid-column:2 / span var(--er)}
+.ex .where{grid-column:var(--ew);font-style:italic;color:var(--dim)}
+.ex .where.h{font-style:normal;color:inherit}
+.ex .on{--fill:var(--sel);font-weight:700}
+.ex mark{background:var(--sel);color:inherit;font-weight:700;padding:2px 0}
+.ex .n{grid-column:1;text-align:right}
+.ex .n::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:2px;background:var(--in)}
+.ex .n:not(.nh)::after{content:"";position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--in)}
+.ex .n.last::before{bottom:auto;height:12px}
+.ex .nh::before{top:5px}
+.ex .n{--rl:transparent}
+.ex .nh b{position:absolute;left:6px;top:-4px;border:6px solid transparent;border-top:0;border-bottom:10px solid var(--in)}
+.ex .cap{grid-column:1 / -1}
+@media (max-width:479px){.ex .where{display:none}}
+
+.tk{--tn:var(--side)}
+.ok{--tn:var(--on)}
+.ok .o1{grid-column:var(--o1)}
+.ok .o2{grid-column:var(--o2)}
+.ok .o3{grid-column:var(--o3)}
+@media (max-width:599px){
+  .ok .o2{grid-column:3 / span 2}
+  .ok .o3{grid-column:5 / -1}
+}
+@media (max-width:479px){
+  .ok .o1{grid-row:span 2}
+  .ok .o2,.ok .o3{grid-column:3 / -1}
+  .ok .o3.h{display:none}
+  .ok .o3:not(.h){color:var(--dim)}
+  .ok .o3:not(.h)::before{content:"Here: ";font-style:italic}
+}
+.adds li{padding-left:22px}
+.adds li::before{content:"\2022";position:absolute;left:8px}
+
+.why{--tn:var(--n)}
+.why dt{grid-column:var(--why-dt);font-weight:700}
+.why dd{grid-column:var(--why-dd)}
+.steps{--tn:var(--in-n);align-self:start}
+.steps.win{grid-column:1 / span var(--in-n)}
+.steps.mac{grid-column:var(--maccol)}
+.steps .n{grid-column:1;text-align:right;font-weight:700}
+.steps .tx{grid-column:2 / -1}
+.st{--tn:var(--prose)}
+
+/* Pictures sit on top of the grid, a whole number of rows tall */
+.trfig{display:grid;grid-template-columns:repeat(var(--n),var(--cw));width:calc(var(--n)*var(--cw));grid-column:1 / -1}
+.trfig .pic{grid-column:1 / span var(--pspan)}
+.trfig figcaption{grid-column:var(--capcol)}
+@supports (width:round(up,10px,1px)){
+  .pic.img{height:calc(round(up,calc((var(--pspan)*var(--cw) - 1px) / var(--ratio)),var(--rh)) - 1px)}
+}
+.pic.img{border-color:#b0b0b0}
+/* Cell comments, drawn like Excel's: a red triangle on the cell, and a yellow note with a black border
+   and shadow, joined to the triangle by a line, in Excel's comment font. From 760px up the commented
+   cell stops short of full width and the note floats in the empty columns beside it. On phones the
+   note sits under the cell's text. */
+.cm::before{content:"";position:absolute;right:1px;top:0;z-index:1;border-top:7px solid #e00;border-left:7px solid transparent}
+.note{display:block;margin:var(--rh) 6px 0 0;padding:0 8px;background:#ffffe1;box-shadow:inset 0 0 0 1px #000,3px 3px 0 rgba(0,0,0,.2);
+  font:13px/var(--rh) var(--ui);color:var(--ink)}
+.note b{font-weight:700}
+@media (min-width:760px){
+  .why-intro{grid-column:1 / span var(--why-in,5)}
+  .cells .note{position:absolute;left:calc(100% + 18px);top:-1px;z-index:4;margin:0;padding:4px 9px 5px;line-height:17px;
+    width:calc((var(--n) - var(--why-in,5)) * var(--cw) - 30px);max-width:440px;border:1px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.2)}
+  .cells .note::before{content:"";position:absolute;top:10px;right:100%;width:19px;height:1px;background:#000}
+  .cells .note::after{content:"";position:absolute;top:7px;left:-20px;border:3.5px solid transparent;border-right:7px solid #000;border-left:0}
+}
+@media (min-width:940px){.book{--why-in:6}}
+@media (min-width:1180px){.book{--why-in:7}}
+.fig{grid-column:1 / -1}
+.fig.set{grid-column:var(--piccol);align-self:start}
+.pic{display:grid;place-items:center;width:calc(100% - 1px);height:calc(var(--rows)*var(--rh) - 1px);margin-bottom:1px;overflow:hidden;
+  border:1px solid #7a7a7a;background:#fafafa;color:var(--dim);font-style:italic;text-align:center}
+.pic img{display:block;width:100%;height:100%;object-fit:contain;object-position:left top;background:#fff;font-style:normal}
+
+/* The Settings dialog, drawn in HTML */
+.dlg.sd{max-width:none;height:calc(var(--rows)*var(--rh) - 1px);margin-bottom:1px;font-size:12px}
+@media (min-width:940px){.dlg.sd{margin-left:14px;width:calc(100% - 15px)}}
+.sd-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:6px 10px 10px}
+.sd-tabs{display:flex;flex:none;padding-left:2px;position:relative;z-index:1}
+.sd-tabs span{padding:2px 8px 3px;margin-right:-1px;margin-top:3px;background:#f0f0f0;white-space:nowrap;
+  box-shadow:inset 1px 1px #fff,inset -1px 0 #6d6d6d,inset -2px 0 #a0a0a0}
+.sd-tabs span.on{margin-top:0;padding-bottom:6px;margin-bottom:-2px;outline:1px dotted #000;outline-offset:-4px}
+.sd-page{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;padding:10px;
+  box-shadow:inset 1px 1px #fff,inset -1px -1px #6d6d6d,inset -2px -2px #a0a0a0}
+.sd{--lh:17px;--sdl:5}
+.sd-list{flex:none;height:calc(var(--sdl)*var(--lh) + 4px)}
+.sd .dlg-list{margin:0;padding:2px 2px 0;list-style:none;overflow:hidden}
+.sd .dlg-list li{display:flex;gap:8px;padding:0 6px 0 8px;font-size:12px;line-height:var(--lh)}
+.sd .dlg-list li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sd .dlg-list li span:nth-child(2){flex:none;width:9.5em;overflow:hidden;text-overflow:ellipsis}
+.sd .dlg-list li span:last-child{flex:none;width:2em}
+.sd .dlg-scroll i{flex:1}
+.sd .dlg-scroll .thumb{height:45%}
+.sd-edit{display:flex;align-items:center;gap:8px;flex:none}
+.sd-chk{display:flex;align-items:center;gap:5px;white-space:nowrap;margin-right:auto}
+.sd-chk i{width:13px;height:13px;flex:none;background:#fff;box-shadow:inset 1px 1px #6d6d6d,inset -1px -1px #fff,inset 2px 2px #a0a0a0;position:relative}
+.sd-chk i::after{content:"";position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
+.sd-kl{white-space:nowrap}
+.sd .sd-key{flex:0 1 9.5em;min-width:5em;padding:2px 6px;font-size:12px;line-height:18px}
+.sd-edit .wb{flex:none;height:24px;padding:0 12px}
+.sd-hint,.sd-warn{margin:0;flex:none;font-size:11.5px;line-height:15px}
+.sd-warn{color:#b00}
+.sd-foot{display:flex;gap:8px;flex:none;margin-top:9px}
+.sd-foot .wb{flex:none;height:26px;padding:0 14px}
+.sd-foot .wb:first-child{margin-right:auto}
+@media (max-width:479px){
+  .dlg.sd{font-size:11px;--lh:16px;--sdl:6}
+  .sd .dlg-list li{font-size:11px;padding-left:5px}
+  .sd .dlg-list li span:nth-child(2){width:7.5em}
+  .sd-tabs span{padding:2px 5px 3px}
+  .sd-edit .sd-kl{display:none}
+  .sd-foot .wb{padding:0 8px}
+}
+
+/* Shortcut table */
+.sc{--tn:var(--n);grid-column:1 / -1}
+.sc .act{--s:var(--sa);display:flex;gap:8px;align-items:flex-start}
+.sc .ic{flex:none;width:20px;height:20px;margin-top:2px}
+.sc .kv{display:grid;grid-template-columns:minmax(0,1fr)}
+.sc .km{grid-column:span var(--sm)}
+.sc .kw{grid-column:span var(--sw)}
+.sc .kx{grid-column:span var(--sx)}
+.sc .desc{--s:var(--sd)}
+.sc .lab{display:none}
+.sc .val .k{display:block}
+.sc .grp{grid-column:1 / -1;font-weight:700;margin-top:var(--rh)}
+.sc .hrow+.r>.grp{margin-top:0}
+.sc .hrow .c:nth-child(1){--s:var(--sa)}
+.sc .hrow .c:nth-child(2){--s:var(--sm)}
+.sc .hrow .c:nth-child(3){--s:var(--sw)}
+.sc .hrow .c:nth-child(4){--s:var(--sx)}
+.sc .hrow .c:nth-child(5){--s:var(--sd)}
+.notes{grid-column:1 / -1}
+.notes p{color:var(--dim)}
+
+/* Record tables: one fill per record, white and light grey alternating, a dashed rule between records */
+.rec .r>.c,.rec .r>.kv>.c{--fill:#fff}
+.rec .r:nth-child(even)>.c,.rec .r:nth-child(even)>.kv>.c{--fill:#f2f2f2}
+.rec .r>.c.h{--fill:var(--hdr)}
+.st dt{font-weight:700}
+.rec .r>.c.grp{--fill:transparent}
+.rec .r>.c:not(.h):not(.bb)::after,.rec .r>.kv>.c.val::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;z-index:1;
+  background:repeating-linear-gradient(to right,#8c8c8c 0 3px,var(--fill) 3px 6px)}
+.rec .r>.kv>.c.val{height:100%}
+@media (max-width:939px){
+  .sc.rec .r>.c:not(.desc)::after,.sc.rec .r>.kv>.c.val::after{display:none}
+  .sc.rec .r>.kv>.c.val{height:auto}
+}
+/* Questions: a two-column table */
+.faq{--tn:var(--n);grid-column:1 / -1}
+.faq dt{grid-column:var(--qd);font-weight:700}
+.faq dd{grid-column:var(--qa)}
+@media (max-width:939px){.faq dt{--fill:var(--hdr)}}
+.footband{padding-bottom:calc(var(--rh)*4)}
+.inst-in{grid-column:1 / -1}
+.inst-in>p{max-width:calc(var(--n)*var(--cw))}
+.home{grid-column:1 / -1}
+.btn.big .headi{flex:none;width:18px;height:22px;margin:-3px 0}
+
+/* Below 940px the shortcut table becomes one small block per action */
+@media (max-width:939px){
+  .sc .hrow .c{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .sc .act{grid-column:1 / -1;--fill:var(--head);font-weight:700;margin-top:var(--rh)}
+  .sc .kv{grid-column:1 / -1;grid-template-columns:var(--cw) minmax(0,1fr)}
+  .sc .lab{display:block;color:var(--dim)}
+  .sc .val .k{display:inline}
+  .sc .desc{grid-column:1 / -1}
+}
+@media (max-width:759px){
+  .why dt{grid-column:1 / -1;--fill:var(--head)}
+  .why dd{grid-column:1 / -1}
+}
+@media print{
+  .chrome,.tabs,.rownums,.skip{display:none}
+  .cells{margin-left:0;background:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg aria-hidden="true" focusable="false" height="0" style="position:absolute" width="0"><defs>
+<symbol id="i-prec" viewbox="0 0 22 22"><rect fill="#fff" height="9" stroke="#000" width="6" x="14.5" y="6.5"></rect><circle cx="3" cy="11" fill="#0000ff" r="2.2"></circle><path d="M3 11h8" stroke="#0000ff" stroke-width="1.8"></path><path d="M10 7.5 14.5 11 10 14.5z" fill="#0000ff"></path></symbol>
+<symbol id="i-dep" viewbox="0 0 22 22"><rect fill="#fff" height="9" stroke="#000" width="6" x="1.5" y="6.5"></rect><circle cx="4.5" cy="11" fill="#0000ff" r="2.2"></circle><path d="M4.5 11h12" stroke="#0000ff" stroke-width="1.8"></path><path d="M16 7.5 20.5 11 16 14.5z" fill="#0000ff"></path></symbol>
+<symbol id="i-auto" viewbox="0 0 22 22"><rect fill="#0000ff" height="3.2" width="18" x="2" y="4"></rect><rect fill="#000" height="3.2" width="18" x="2" y="9.4"></rect><rect fill="#008000" height="3.2" width="18" x="2" y="14.8"></rect></symbol>
+<symbol id="i-bb" viewbox="0 0 22 22"><path d="M4.5 15.5 11 2.5l6.5 13M7 10.5h8" fill="none" stroke="#000" stroke-width="2"></path><rect fill="#000" height="3" width="9" x="2" y="17.5"></rect><rect fill="#0000ff" height="3" width="9" x="11" y="17.5"></rect></symbol>
+<symbol id="i-font" viewbox="0 0 22 22"><path d="M4.5 15.5 11 2.5l6.5 13M7 10.5h8" fill="none" stroke="#000" stroke-width="2"></path><rect fill="#7030a0" height="3" width="4.5" x="2" y="17.5"></rect><rect fill="#008000" height="3" width="4.5" x="6.5" y="17.5"></rect><rect fill="#c00000" height="3" width="4.5" x="11" y="17.5"></rect><rect fill="#fff" height="3" stroke="#000" stroke-width=".8" width="4.5" x="15.5" y="17.5"></rect></symbol>
+<symbol id="i-fill" viewbox="0 0 22 22"><rect fill="#fff" height="15" stroke="#000" width="17" x="2.5" y="3.5"></rect><rect fill="#ffff99" height="14" width="8" x="3" y="4"></rect><rect fill="#d9d9d9" height="14" width="8" x="11" y="4"></rect><path d="M11 3.5v15" stroke="#000"></path></symbol>
+<symbol id="i-num" viewbox="0 0 22 22"><text font-family="Tahoma,Verdana,Arial,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle" x="11" y="15.5">1,0</text></symbol>
+<symbol id="i-pct" viewbox="0 0 22 22"><text font-family="Tahoma,Verdana,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle" x="11" y="16.5">%</text></symbol>
+<symbol id="i-mult" viewbox="0 0 22 22"><text font-family="Tahoma,Verdana,Arial,sans-serif" font-size="11" font-weight="700" text-anchor="middle" x="11" y="15.5">8.0x</text></symbol>
+<symbol id="i-year" viewbox="0 0 22 22"><text font-family="Tahoma,Verdana,Arial,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle" x="11" y="15.5">26E</text></symbol>
+<symbol id="i-inc" viewbox="0 0 22 22"><text font-family="Tahoma,Verdana,Arial,sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" x="11" y="12">.00</text><path d="M7 16h8M11 13.5v5" stroke="#0000ff" stroke-width="1.6"></path></symbol>
+<symbol id="i-dec" viewbox="0 0 22 22"><text font-family="Tahoma,Verdana,Arial,sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" x="11" y="12">.0</text><path d="M7 16h8" stroke="#0000ff" stroke-width="1.6"></path></symbol>
+<symbol id="i-bcyc" viewbox="0 0 22 22"><rect fill="none" height="15" stroke="#9a9a9a" stroke-dasharray="2 2" width="15" x="3.5" y="3.5"></rect><path d="M2.5 18.5h17" stroke="#000" stroke-width="2.6"></path><path d="M2.5 3.5h17" stroke="#000" stroke-width="1.2"></path></symbol>
+<symbol id="i-btop" viewbox="0 0 22 22"><rect fill="none" height="15" stroke="#9a9a9a" stroke-dasharray="2 2" width="15" x="3.5" y="3.5"></rect><path d="M2.5 3.5h17" stroke="#000" stroke-width="2.6"></path></symbol>
+<symbol id="i-bbot" viewbox="0 0 22 22"><rect fill="none" height="15" stroke="#9a9a9a" stroke-dasharray="2 2" width="15" x="3.5" y="3.5"></rect><path d="M2.5 18.5h17" stroke="#000" stroke-width="2.6"></path></symbol>
+<symbol id="i-blef" viewbox="0 0 22 22"><rect fill="none" height="15" stroke="#9a9a9a" stroke-dasharray="2 2" width="15" x="3.5" y="3.5"></rect><path d="M3.5 2.5v17" stroke="#000" stroke-width="2.6"></path></symbol>
+<symbol id="i-brig" viewbox="0 0 22 22"><rect fill="none" height="15" stroke="#9a9a9a" stroke-dasharray="2 2" width="15" x="3.5" y="3.5"></rect><path d="M18.5 2.5v17" stroke="#000" stroke-width="2.6"></path></symbol>
+<symbol id="i-align" viewbox="0 0 22 22"><path d="M3 5h16M6 9h10M3 13h16M6 17h10" stroke="#000" stroke-width="1.8"></path></symbol>
+<symbol id="i-coll" viewbox="0 0 22 22"><rect fill="#fff" height="15" stroke="#000" width="15" x="3.5" y="3.5"></rect><path d="M7 11h8" stroke="#000" stroke-width="2"></path></symbol>
+<symbol id="i-expa" viewbox="0 0 22 22"><rect fill="#fff" height="15" stroke="#000" width="15" x="3.5" y="3.5"></rect><path d="M7 11h8M11 7v8" stroke="#000" stroke-width="2"></path></symbol>
+<symbol id="i-set" viewbox="0 0 22 22"><path d="M3 5.5h16M3 11h16M3 16.5h16" stroke="#000" stroke-width="1.6"></path><rect fill="#fff" height="4.6" stroke="#000" stroke-width="1.4" width="3.4" x="12" y="3.2"></rect><rect fill="#fff" height="4.6" stroke="#000" stroke-width="1.4" width="3.4" x="5.5" y="8.7"></rect><rect fill="#fff" height="4.6" stroke="#000" stroke-width="1.4" width="3.4" x="10" y="14.2"></rect></symbol>
+<symbol id="p-floppy" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="14" width="14" x="1" y="1"></rect><rect fill="#3f4fa8" height="12" width="12" x="2" y="2"></rect><rect fill="#c0c0c0" height="5" width="8" x="4" y="2"></rect><rect fill="#3f4fa8" height="3" width="2" x="9" y="3"></rect><rect fill="#fff" height="5" width="10" x="3" y="9"></rect><rect fill="#808080" height="1" width="8" x="4" y="10"></rect><rect fill="#808080" height="1" width="6" x="4" y="12"></rect></symbol>
+<symbol id="p-win" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="14" width="16" x="0" y="1"></rect><rect fill="#c0c0c0" height="12" width="14" x="1" y="2"></rect><rect fill="#000080" height="3" width="14" x="1" y="2"></rect><rect fill="#fff" height="1" width="6" x="2" y="3"></rect><rect fill="#c0c0c0" height="1" width="2" x="12" y="3"></rect><rect fill="#fff" height="7" width="12" x="2" y="6"></rect><rect fill="#808080" height="1" width="7" x="3" y="7"></rect><rect fill="#808080" height="1" width="9" x="3" y="9"></rect><rect fill="#808080" height="1" width="5" x="3" y="11"></rect></symbol>
+<symbol id="p-mac" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="15" width="10" x="3" y="0"></rect><rect fill="#e8dfc8" height="13" width="8" x="4" y="1"></rect><rect fill="#000" height="5" width="6" x="5" y="2"></rect><rect fill="#9fb1bd" height="3" width="4" x="6" y="3"></rect><rect fill="#b8ad92" height="1" width="2" x="5" y="9"></rect><rect fill="#000" height="1" width="3" x="8" y="10"></rect><rect fill="#000" height="1" width="8" x="4" y="15"></rect></symbol>
+<symbol id="p-xl" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="16" width="12" x="2" y="0"></rect><rect fill="#fff" height="14" width="10" x="3" y="1"></rect><rect fill="#1d7a3a" height="3" width="10" x="3" y="1"></rect><rect fill="#a0a0a0" height="1" width="10" x="3" y="6"></rect><rect fill="#a0a0a0" height="1" width="10" x="3" y="9"></rect><rect fill="#a0a0a0" height="1" width="10" x="3" y="12"></rect><rect fill="#a0a0a0" height="11" width="1" x="6" y="4"></rect><rect fill="#a0a0a0" height="11" width="1" x="9" y="4"></rect><rect fill="#0000ff" height="2" width="2" x="10" y="7"></rect></symbol>
+<symbol id="p-folder" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="2" width="6" x="1" y="3"></rect><rect fill="#ffd84a" height="1" width="4" x="2" y="4"></rect><rect fill="#000" height="9" width="14" x="1" y="5"></rect><rect fill="#ffd84a" height="7" width="12" x="2" y="6"></rect><rect fill="#fff4b0" height="1" width="12" x="2" y="6"></rect></symbol>
+<symbol id="p-kbd" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="9" width="16" x="0" y="4"></rect><rect fill="#c0c0c0" height="7" width="14" x="1" y="5"></rect><rect fill="#fff" height="1" width="1" x="2" y="6"></rect><rect fill="#fff" height="1" width="1" x="4" y="6"></rect><rect fill="#fff" height="1" width="1" x="6" y="6"></rect><rect fill="#fff" height="1" width="1" x="8" y="6"></rect><rect fill="#fff" height="1" width="1" x="10" y="6"></rect><rect fill="#fff" height="1" width="1" x="12" y="6"></rect><rect fill="#fff" height="1" width="1" x="3" y="8"></rect><rect fill="#fff" height="1" width="1" x="5" y="8"></rect><rect fill="#fff" height="1" width="1" x="7" y="8"></rect><rect fill="#fff" height="1" width="1" x="9" y="8"></rect><rect fill="#fff" height="1" width="1" x="11" y="8"></rect><rect fill="#fff" height="1" width="1" x="13" y="8"></rect><rect fill="#fff" height="1" width="8" x="4" y="10"></rect></symbol>
+<symbol id="p-cpl" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="14" width="14" x="1" y="1"></rect><rect fill="#c0c0c0" height="12" width="12" x="2" y="2"></rect><rect fill="#808080" height="1" width="8" x="4" y="4"></rect><rect fill="#808080" height="1" width="8" x="4" y="8"></rect><rect fill="#808080" height="1" width="8" x="4" y="12"></rect><rect fill="#000080" height="3" width="2" x="6" y="3"></rect><rect fill="#000080" height="3" width="2" x="9" y="7"></rect><rect fill="#000080" height="3" width="2" x="5" y="11"></rect></symbol>
+<symbol id="p-help" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="14" width="12" x="2" y="1"></rect><rect fill="#000080" height="12" width="9" x="3" y="2"></rect><rect fill="#fff" height="12" width="1" x="12" y="2"></rect><rect fill="#fff" height="1" width="3" x="6" y="4"></rect><rect fill="#fff" height="1" width="1" x="5" y="5"></rect><rect fill="#fff" height="2" width="1" x="9" y="5"></rect><rect fill="#fff" height="1" width="1" x="8" y="7"></rect><rect fill="#fff" height="2" width="1" x="7" y="8"></rect><rect fill="#fff" height="1" width="1" x="7" y="11"></rect></symbol>
+<symbol id="p-case" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="1" width="6" x="5" y="2"></rect><rect fill="#000" height="2" width="1" x="5" y="3"></rect><rect fill="#000" height="2" width="1" x="10" y="3"></rect><rect fill="#000" height="9" width="14" x="1" y="5"></rect><rect fill="#9a5b2a" height="7" width="12" x="2" y="6"></rect><rect fill="#6b3e1c" height="1" width="12" x="2" y="8"></rect><rect fill="#e8c040" height="3" width="2" x="7" y="7"></rect></symbol>
+<symbol id="p-vba" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#000" height="16" width="12" x="2" y="0"></rect><rect fill="#fff" height="14" width="10" x="3" y="1"></rect><rect fill="#0000ff" height="1" width="6" x="4" y="3"></rect><rect fill="#000" height="1" width="6" x="5" y="5"></rect><rect fill="#008000" height="1" width="4" x="5" y="7"></rect><rect fill="#0000ff" height="1" width="7" x="4" y="9"></rect><rect fill="#000" height="1" width="5" x="5" y="11"></rect><rect fill="#0000ff" height="1" width="3" x="4" y="13"></rect></symbol>
+<symbol id="p-no" shape-rendering="crispEdges" viewbox="0 0 16 16"><rect fill="#c00000" height="1" width="6" x="5" y="1"></rect><rect fill="#c00000" height="1" width="2" x="3" y="2"></rect><rect fill="#c00000" height="1" width="2" x="11" y="2"></rect><rect fill="#c00000" height="2" width="1" x="2" y="3"></rect><rect fill="#c00000" height="2" width="1" x="13" y="3"></rect><rect fill="#c00000" height="6" width="1" x="1" y="5"></rect><rect fill="#c00000" height="6" width="1" x="14" y="5"></rect><rect fill="#c00000" height="2" width="1" x="2" y="11"></rect><rect fill="#c00000" height="2" width="1" x="13" y="11"></rect><rect fill="#c00000" height="1" width="2" x="3" y="13"></rect><rect fill="#c00000" height="1" width="2" x="11" y="13"></rect><rect fill="#c00000" height="1" width="6" x="5" y="14"></rect><rect fill="#c00000" height="1" width="2" x="3" y="12"></rect><rect fill="#c00000" height="1" width="2" x="4" y="11"></rect><rect fill="#c00000" height="1" width="2" x="5" y="10"></rect><rect fill="#c00000" height="1" width="2" x="6" y="9"></rect><rect fill="#c00000" height="1" width="2" x="7" y="8"></rect><rect fill="#c00000" height="1" width="2" x="8" y="7"></rect><rect fill="#c00000" height="1" width="2" x="9" y="6"></rect><rect fill="#c00000" height="1" width="2" x="10" y="5"></rect><rect fill="#c00000" height="1" width="2" x="11" y="4"></rect><rect fill="#c00000" height="1" width="2" x="12" y="3"></rect></symbol>
+</defs></svg>
+<div class="app"><div class="book">
+<div class="titlebar">
+<span class="tb-name"><svg aria-hidden="true" viewbox="0 0 16 16"><rect fill="#fff" height="15" stroke="#000" width="15" x=".5" y=".5"></rect><path d="M.5 5.5h15M.5 10.5h15M5.5.5v15M10.5.5v15" stroke="#999"></path><rect fill="none" height="6" stroke="#0a7a3a" stroke-width="2" width="6" x="5" y="5"></rect></svg>Gil’s Excel Auditor - Auditor.xlam</span>
+<span aria-hidden="true" class="tb-btns"><i>–</i><i>□</i><i>×</i></span>
+</div>
+<div class="toolbar">
+<a class="btn def" download="" href="Auditor.xlam"><svg aria-hidden="true" class="pxi16"><use href="#p-floppy"></use></svg>Download (free)</a>
+<span aria-hidden="true" class="tsep"></span>
+<a class="btn" href="#install"><svg aria-hidden="true" class="pxi16"><use href="#p-folder"></use></svg>Install</a>
+<a class="btn" href="#shortcuts"><svg aria-hidden="true" class="pxi16"><use href="#p-kbd"></use></svg>Shortcuts</a>
+<a class="btn" href="#questions"><svg aria-hidden="true" class="pxi16"><use href="#p-help"></use></svg>Questions</a>
+<span class="tinfo">Version 1.0. Excel for Windows and Mac.</span>
+</div>
+<div class="chrome">
+<div aria-label="Formula bar" class="fbar" role="group">
+<div class="name" id="nameBox">A1</div>
+<div aria-hidden="true" class="fx">fx</div>
+<div aria-live="polite" class="ftext" id="fText"></div>
+</div>
+<div aria-hidden="true" class="colhead"><i class="corner"></i><i class="ca hot"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<div class="sheet">
+<div aria-hidden="true" class="rownums">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+324
+325
+326
+327
+328
+329
+330
+331
+332
+333
+334
+335
+336
+337
+338
+339
+340
+341
+342
+343
+344
+345
+346
+347
+348
+349
+350
+351
+352
+353
+354
+355
+356
+357
+358
+359
+360
+361
+362
+363
+364
+365
+366
+367
+368
+369
+370
+371
+372
+373
+374
+375
+376
+377
+378
+379
+380
+381
+382
+383
+384
+385
+386
+387
+388
+389
+390
+391
+392
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404
+405
+406
+407
+408
+409
+410
+411
+412
+413
+414
+415
+416
+417
+418
+419
+420
+421
+422
+423
+424
+425
+426
+427
+428
+429
+430
+431
+432
+433
+434
+435
+436
+437
+438
+439
+440
+441
+442
+443
+444
+445
+446
+447
+448
+449
+450
+451
+452
+453
+454
+455
+456
+457
+458
+459
+460
+461
+462
+463
+464
+465
+466
+467
+468
+469
+470
+471
+472
+473
+474
+475
+476
+477
+478
+479
+480
+481
+482
+483
+484
+485
+486
+487
+488
+489
+490
+491
+492
+493
+494
+495
+496
+497
+498
+499
+500
+501
+502
+503
+504
+505
+506
+507
+508
+509
+510
+511
+512
+513
+514
+515
+516
+517
+518
+519
+520
+521
+522
+523
+524
+525
+526
+527
+528
+529
+530
+531
+532
+533
+534
+535
+536
+537
+538
+539
+540
+541
+542
+543
+544
+545
+546
+547
+548
+549
+550
+551
+552
+553
+554
+555
+556
+557
+558
+559
+560
+561
+562
+563
+564
+565
+566
+567
+568
+569
+570
+571
+572
+573
+574
+575
+576
+577
+578
+579
+580
+581
+582
+583
+584
+585
+586
+587
+588
+589
+590
+591
+592
+593
+594
+595
+596
+597
+598
+599
+600
+601
+602
+603
+604
+605
+606
+607
+608
+609
+610
+611
+612
+613
+614
+615
+616
+617
+618
+619
+620
+621
+622
+623
+624
+625
+626
+627
+628
+629
+630
+631
+632
+633
+634
+635
+636
+637
+638
+639
+640
+641
+642
+643
+644
+645
+646
+647
+648
+649
+650
+651
+652
+653
+654
+655
+656
+657
+658
+659
+660
+661
+662
+663
+664
+665
+666
+667
+668
+669
+670
+671
+672
+673
+674
+675
+676
+677
+678
+679
+680
+681
+682
+683
+684
+685
+686
+687
+688
+689
+690
+691
+692
+693
+694
+695
+696
+697
+698
+699
+700
+701
+702
+703
+704
+705
+706
+707
+708
+709
+710
+711
+712
+713
+714
+715
+716
+717
+718
+719
+720
+721
+722
+723
+724
+725
+726
+727
+728
+729
+730
+731
+732
+733
+734
+735
+736
+737
+738
+739
+740
+741
+742
+743
+744
+745
+746
+747
+748
+749
+750
+751
+752
+753
+754
+755
+756
+757
+758
+759
+760
+761
+762
+763
+764
+765
+766
+767
+768
+769
+770
+771
+772
+773
+774
+775
+776
+777
+778
+779
+780
+781
+782
+783
+784
+785
+786
+787
+788
+789
+790
+791
+792
+793
+794
+795
+796
+797
+798
+799
+800
+801
+802
+803
+804
+805
+806
+807
+808
+809
+810
+811
+812
+813
+814
+815
+816
+817
+818
+819
+820
+821
+822
+823
+824
+825
+826
+827
+828
+829
+830
+831
+832
+833
+834
+835
+836
+837
+838
+839
+840
+841
+842
+843
+844
+845
+846
+847
+848
+849
+850
+851
+852
+853
+854
+855
+856
+857
+858
+859
+860
+861
+862
+863
+864
+865
+866
+867
+868
+869
+870
+871
+872
+873
+874
+875
+876
+877
+878
+879
+880
+881
+882
+883
+884
+885
+886
+887
+888
+889
+890
+891
+892
+893
+894
+895
+896
+897
+898
+899
+900
+901
+902
+903
+904
+905
+906
+907
+908
+909
+910
+911
+912
+913
+914
+915
+916
+917
+918
+919
+920
+921
+922
+923
+924
+925
+926
+927
+928
+929
+930
+931
+932
+933
+934
+935
+936
+937
+938
+939
+940
+941
+942
+943
+944
+945
+946
+947
+948
+949
+950
+951
+952
+953
+954
+955
+956
+957
+958
+959
+960
+961
+962
+963
+964
+965
+966
+967
+968
+969
+970
+971
+972
+973
+974
+975
+976
+977
+978
+979
+980
+981
+982
+983
+984
+985
+986
+987
+988
+989
+990
+991
+992
+993
+994
+995
+996
+997
+998
+999
+1000
+1001
+1002
+1003
+1004
+1005
+1006
+1007
+1008
+1009
+1010
+1011
+1012
+1013
+1014
+1015
+1016
+1017
+1018
+1019
+1020
+1021
+1022
+1023
+1024
+1025
+1026
+1027
+1028
+1029
+1030
+1031
+1032
+1033
+1034
+1035
+1036
+1037
+1038
+1039
+1040
+1041
+1042
+1043
+1044
+1045
+1046
+1047
+1048
+1049
+1050
+1051
+1052
+1053
+1054
+1055
+1056
+1057
+1058
+1059
+1060
+1061
+1062
+1063
+1064
+1065
+1066
+1067
+1068
+1069
+1070
+1071
+1072
+1073
+1074
+1075
+1076
+1077
+1078
+1079
+1080
+1081
+1082
+1083
+1084
+1085
+1086
+1087
+1088
+1089
+1090
+1091
+1092
+1093
+1094
+1095
+1096
+1097
+1098
+1099
+1100
+1101
+1102
+1103
+1104
+1105
+1106
+1107
+1108
+1109
+1110
+1111
+1112
+1113
+1114
+1115
+1116
+1117
+1118
+1119
+1120
+1121
+1122
+1123
+1124
+1125
+1126
+1127
+1128
+1129
+1130
+1131
+1132
+1133
+1134
+1135
+1136
+1137
+1138
+1139
+1140
+1141
+1142
+1143
+1144
+1145
+1146
+1147
+1148
+1149
+1150
+1151
+1152
+1153
+1154
+1155
+1156
+1157
+1158
+1159
+1160
+1161
+1162
+1163
+1164
+1165
+1166
+1167
+1168
+1169
+1170
+1171
+1172
+1173
+1174
+1175
+1176
+1177
+1178
+1179
+1180
+1181
+1182
+1183
+1184
+1185
+1186
+1187
+1188
+1189
+1190
+1191
+1192
+1193
+1194
+1195
+1196
+1197
+1198
+1199
+1200
+1201
+1202
+1203
+1204
+1205
+1206
+1207
+1208
+1209
+1210
+1211
+1212
+1213
+1214
+1215
+1216
+1217
+1218
+1219
+1220
+1221
+1222
+1223
+1224
+1225
+1226
+1227
+1228
+1229
+1230
+1231
+1232
+1233
+1234
+1235
+1236
+1237
+1238
+1239
+1240
+1241
+1242
+1243
+1244
+1245
+1246
+1247
+1248
+1249
+1250
+1251
+1252
+1253
+1254
+1255
+1256
+1257
+1258
+1259
+1260
+1261
+1262
+1263
+1264
+1265
+1266
+1267
+1268
+1269
+1270
+1271
+1272
+1273
+1274
+1275
+1276
+1277
+1278
+1279
+1280
+1281
+1282
+1283
+1284
+1285
+1286
+1287
+1288
+1289
+1290
+1291
+1292
+1293
+1294
+1295
+1296
+1297
+1298
+1299
+1300
+1301
+1302
+1303
+1304
+1305
+1306
+1307
+1308
+1309
+1310
+1311
+1312
+1313
+1314
+1315
+1316
+1317
+1318
+1319
+1320
+1321
+1322
+1323
+1324
+1325
+1326
+1327
+1328
+1329
+1330
+1331
+1332
+1333
+1334
+1335
+1336
+1337
+1338
+1339
+1340
+1341
+1342
+1343
+1344
+1345
+1346
+1347
+1348
+1349
+1350
+1351
+1352
+1353
+1354
+1355
+1356
+1357
+1358
+1359
+1360
+1361
+1362
+1363
+1364
+1365
+1366
+1367
+1368
+1369
+1370
+1371
+1372
+1373
+1374
+1375
+1376
+1377
+1378
+1379
+1380
+1381
+1382
+1383
+1384
+1385
+1386
+1387
+1388
+1389
+1390
+1391
+1392
+1393
+1394
+1395
+1396
+1397
+1398
+1399
+1400
+1401
+1402
+1403
+1404
+1405
+1406
+1407
+1408
+1409
+1410
+1411
+1412
+1413
+1414
+1415
+1416
+1417
+1418
+1419
+1420
+1421
+1422
+1423
+1424
+1425
+1426
+1427
+1428
+1429
+1430
+1431
+1432
+1433
+1434
+1435
+1436
+1437
+1438
+1439
+1440
+1441
+1442
+1443
+1444
+1445
+1446
+1447
+1448
+1449
+1450
+1451
+1452
+1453
+1454
+1455
+1456
+1457
+1458
+1459
+1460
+1461
+1462
+1463
+1464
+1465
+1466
+1467
+1468
+1469
+1470
+1471
+1472
+1473
+1474
+1475
+1476
+1477
+1478
+1479
+1480
+1481
+1482
+1483
+1484
+1485
+1486
+1487
+1488
+1489
+1490
+1491
+1492
+1493
+1494
+1495
+1496
+1497
+1498
+1499
+1500
+1501
+1502
+1503
+1504
+1505
+1506
+1507
+1508
+1509
+1510
+1511
+1512
+1513
+1514
+1515
+1516
+1517
+1518
+1519
+1520
+1521
+1522
+1523
+1524
+1525
+1526
+1527
+1528
+1529
+1530
+1531
+1532
+1533
+1534
+1535
+1536
+1537
+1538
+1539
+1540
+1541
+1542
+1543
+1544
+1545
+1546
+1547
+1548
+1549
+1550
+1551
+1552
+1553
+1554
+1555
+1556
+1557
+1558
+1559
+1560
+1561
+1562
+1563
+1564
+1565
+1566
+1567
+1568
+1569
+1570
+1571
+1572
+1573
+1574
+1575
+1576
+1577
+1578
+1579
+1580
+1581
+1582
+1583
+1584
+1585
+1586
+1587
+1588
+1589
+1590
+1591
+1592
+1593
+1594
+1595
+1596
+1597
+1598
+1599
+1600</div>
+<main class="cells" id="main">
+<div class="band blank"><span aria-hidden="true" class="selbox"></span></div>
+<header class="tall title" id="top">
+<h1><span>Gil’s Excel Auditor</span></h1>
+</header>
+<div class="band g hero">
+<p class="c sub"><span class="cx">A free add-in for Excel on Windows and Mac</span></p>
+<div class="col">
+<p class="c lead"><span class="cx">A precedent and dependent tracer for Excel. It follows a formula across sheets and open workbooks and breaks it down reference by reference, so even the densest formula makes sense.</span></p>
+<p class="c"><span class="cx">Press <span class="k in">Ctrl+Shift+{</span> on any cell. The tracer lists each cell the formula uses in the order it appears, highlights it in the formula and takes you there, even on another sheet. <span class="k in">Ctrl+Shift+}</span> goes the other way, to every cell that uses it.</span></p>
+<p class="c"><span class="cx">It also has the keyboard formatting shortcuts modelers use all day: number, percent and multiple cycles, blue-and-black and autocolor, fills, borders and alignment.</span></p>
+<div class="dlrow">
+<div class="c dl"><a class="btn big def" download="" href="Auditor.xlam"><svg aria-hidden="true" class="pxi16"><use href="#p-floppy"></use></svg>Download (free)</a></div>
+</div>
+<p class="c fine"><span class="cx">Free. Version 1.0, December 2026. No account or sign-up.</span></p>
+</div>
+<figure class="side hero-fig">
+<div aria-hidden="true" class="dlg">
+<div class="dlg-title"><span>5 precedents found for 'Unit Economics'!$M$38</span><svg viewbox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="#000" stroke-width="1.1"></path></svg></div>
+<div class="dlg-body">
+<div class="dlg-box f1">=IF(M35&gt;=$H$90,INDEX(<mark>$E29:$BL29</mark>,M35-$H$90+<wbr/>1),0)+IF(M35&gt;=$I$90,INDEX($E29:$BL29,M35-$I$90+<wbr/>1),0)+IF(M35&gt;=$J$90,INDEX($E29:$BL29,M35-$J$90+1),0)</div>
+<div class="dlg-box f2">=SUM(E23:E28)</div>
+<div class="dlg-listwrap">
+<ul class="dlg-list">
+<li>$M$35</li>
+<li>$H$90</li>
+<li class="on">$E$29:$BL$29</li>
+<li>$I$90</li>
+<li>$J$90</li>
+</ul>
+</div>
+<div class="dlg-row r1"><span class="wb">Precedents (<u>{</u>)</span><span class="wb">Dependents (<u>}</u>)</span><span class="wb off">Trace I<u>n</u>directs (N)</span></div>
+<div class="dlg-row r2"><span class="wb">Hel<u>p</u></span><span class="wb"><u>B</u>ack (B)</span><span class="wb"><u>F</u>orward (F)</span><span class="wb"><u>G</u>o to (G)</span><span class="wb">Can<u>c</u>el (C)</span></div>
+</div>
+</div>
+</figure>
+</div>
+<section aria-labelledby="h-origins" class="sec" id="origins">
+<h2 class="tall hd" id="h-origins"><span><svg aria-hidden="true" class="hdi"><use href="#p-case"></use></svg>Origins</span></h2>
+<div class="band g body">
+<div class="col">
+<p class="c"><span class="cx">Gil’s Excel Auditor is inspired by DealMaven FastTrack for Excel, the add-in a generation of bankers learned to model with in the 2000s. If you used FastTrack, the main keys are where you left them.</span></p>
+<div aria-label="Keys shared with DealMaven FastTrack" class="t ok rec" role="table">
+<div class="r" role="row"><div class="c h bb o1" role="columnheader"><span class="cx">Keys</span></div><div class="c h bb o2" role="columnheader"><span class="cx">In FastTrack</span></div><div class="c h bb o3" role="columnheader"><span class="cx">Here</span></div></div>
+<div class="r" role="row"><div class="c o1 in" role="cell"><span class="cx"><span class="k in">Ctrl+Shift+{</span></span></div><div class="c o2" role="cell"><span class="cx">Smart Precedents</span></div><div class="c o3" role="cell"><span class="cx">Trace precedents</span></div></div>
+<div class="r" role="row"><div class="c o1 in" role="cell"><span class="cx"><span class="k in">Ctrl+Shift+}</span></span></div><div class="c o2" role="cell"><span class="cx">Smart Dependents</span></div><div class="c o3" role="cell"><span class="cx">Trace dependents</span></div></div>
+<div class="r" role="row"><div class="c o1 in" role="cell"><span class="cx"><span class="k in">Ctrl+; (semicolon)</span></span></div><div class="c o2" role="cell"><span class="cx">Blue Black Color Toggle</span></div><div class="c o3" role="cell"><span class="cx">Blue or black</span></div></div>
+<div class="r" role="row"><div class="c o1 in" role="cell"><span class="cx"><span class="k in">Ctrl+Shift+K</span></span></div><div class="c o2" role="cell"><span class="cx">Cell Color Toggle</span></div><div class="c o3" role="cell"><span class="cx">Fill cycle</span></div></div>
+<div class="r" role="row"><div class="c o1 in" role="cell"><span class="cx"><span class="k in">Ctrl+Shift+H</span></span></div><div class="c o2" role="cell"><span class="cx">Horizontal Alignment Toggle</span></div><div class="c o3" role="cell"><span class="cx">Alignment cycle</span></div></div>
+<div class="r" role="row"><div class="c o1 in" role="cell"><span class="cx"><span class="k in">Ctrl+Shift+B</span></span></div><div class="c o2" role="cell"><span class="cx">Border Toggle</span></div><div class="c o3" role="cell"><span class="cx">Border cycle</span></div></div>
+</div>
+</div>
+<div class="side">
+<div>
+<h3 class="c h bb"><span class="cx">What’s new</span></h3>
+<ul class="adds">
+<li class="c"><span class="cx">Tracing in formula order, with the current reference highlighted in the formula</span></li>
+<li class="c"><span class="cx">INDIRECT references resolved and followed</span></li>
+<li class="c"><span class="cx">A tracer that sits beside the traced cell and moves out of the way of the cell you jump to</span></li>
+<li class="c"><span class="cx">Keys, number formats and colors you can change in Settings</span></li>
+<li class="c"><span class="cx">Border toggles on the arrow keys</span></li>
+<li class="c"><span class="cx">Autocolor for a whole selection</span></li>
+<li class="c"><span class="cx">Its own ribbon tab</span></li>
+<li class="c"><span class="cx">Excel for Mac</span></li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-vba" class="sec" id="vba">
+<h2 class="tall hd" id="h-vba"><span><svg aria-hidden="true" class="hdi"><use href="#p-vba"></use></svg>Why it’s written in VBA</span></h2>
+<div class="band g body">
+<div class="full">
+<dl class="t why rec">
+<div class="r"><dt class="c"><span class="cx">It uses Excel’s own formula auditing</span></dt><dd class="c"><span class="cx">The tracer drives Excel’s built-in Trace Precedents and Trace Dependents and follows the arrows Excel draws, so it finds exactly what Excel finds, including cells on other sheets and in other workbooks. Web-based add-ins can’t draw Excel’s arrows or follow a reference into another workbook.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">It works from the keyboard</span></dt><dd class="c"><span class="cx">VBA can claim keyboard shortcuts, so tracing and formatting never need the mouse.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">Nothing leaves your computer</span></dt><dd class="c"><span class="cx">There’s no account and no network access. It works offline.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">It’s one file</span></dt><dd class="c"><span class="cx">There’s no installer. The same Auditor.xlam runs on Windows and Mac.</span></dd></div>
+</dl>
+<div class="g why-g"><p class="c cm why-intro"><span class="cx">Microsoft’s add-in store only accepts web-based add-ins. This one is a classic VBA add-in on purpose.</span><span class="note" role="note"><b>Gil:</b> The trade-off is that Excel asks you to enable macros, and the add-in can’t be listed in Microsoft’s add-in store.</span></p></div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-install" class="sec" id="install">
+<h2 class="tall hd" id="h-install"><span><svg aria-hidden="true" class="hdi"><use href="#p-folder"></use></svg>Install</span></h2>
+<div class="band g body">
+<div class="col inst-in">
+<p class="c"><span class="cx">Download <a download="" href="Auditor.xlam">Auditor.xlam</a> and follow the steps for your computer. It adds an Auditor tab and an Auditor group on the Formulas tab.</span></p>
+<div class="dlrow">
+<div class="c dl"><a class="btn big def" download="" href="Auditor.xlam"><svg aria-hidden="true" class="pxi16"><use href="#p-floppy"></use></svg>Download (free)</a></div>
+</div>
+</div>
+<div aria-labelledby="h-win" class="t steps win" role="group">
+<h3 class="c h bb full" id="h-win"><span class="cx"><img alt="" class="osi" height="16" src="icons/windows.png" width="16"/>Windows</span></h3>
+<span aria-hidden="true" class="c n"><span class="cx">1</span></span><p class="c tx"><span class="cx"><span class="sr">Step 1. </span>Move Auditor.xlam to a folder you’ll keep. Right-click it, choose <b>Properties</b>, tick <b>Unblock</b> and click <b>OK</b>.</span></p>
+<span aria-hidden="true" class="c n"><span class="cx">2</span></span><p class="c tx"><span class="cx"><span class="sr">Step 2. </span>In Excel, go to <b>File</b> &gt; <b>Options</b> &gt; <b>Add-ins</b>. Next to <b>Manage: Excel Add-ins</b>, click <b>Go</b>.</span></p>
+<span aria-hidden="true" class="c n"><span class="cx">3</span></span><p class="c tx"><span class="cx"><span class="sr">Step 3. </span>Click <b>Browse</b>, pick the file, make sure it’s ticked and click <b>OK</b>.</span></p>
+</div>
+<div aria-labelledby="h-mac" class="t steps mac" role="group">
+<h3 class="c h bb full" id="h-mac"><span class="cx"><img alt="" class="osi" height="16" src="icons/mac.png" width="16"/>Mac</span></h3>
+<span aria-hidden="true" class="c n"><span class="cx">1</span></span><p class="c tx"><span class="cx"><span class="sr">Step 1. </span>Move Auditor.xlam to a folder you’ll keep.</span></p>
+<span aria-hidden="true" class="c n"><span class="cx">2</span></span><p class="c tx"><span class="cx"><span class="sr">Step 2. </span>In Excel, choose <b>Tools</b> &gt; <b>Excel Add-ins</b>.</span></p>
+<span aria-hidden="true" class="c n"><span class="cx">3</span></span><p class="c tx"><span class="cx"><span class="sr">Step 3. </span>Click <b>Browse</b>, pick the file, make sure it’s ticked and click <b>OK</b>. If Excel asks about macros, choose <b>Enable Macros</b>.</span></p>
+</div>
+<div class="full compat-sub" id="compat">
+<h3 class="c h bb"><span class="cx">Compatibility</span></h3>
+<div aria-label="Excel for Windows" class="compat" role="list">
+<span class="c plat" role="listitem"><span class="cx"><img alt="" class="osi" height="16" src="icons/windows.png" width="16"/>Windows, 32- and 64-bit</span></span><span class="c ver un" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2007.png" width="16"/></span><span class="sr">Excel </span>2007<span class="sr"> (untested)</span></span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2010.png" width="16"/></span><span class="sr">Excel </span>2010</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2013.png" width="16"/></span><span class="sr">Excel </span>2013</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2016.png" width="16"/></span><span class="sr">Excel </span>2016</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2019.png" width="16"/></span><span class="sr">Excel </span>2019</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2021.png" width="16"/></span><span class="sr">Excel </span>2021</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-2024.png" width="16"/></span><span class="sr">Excel </span>2024</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-365.png" width="16"/></span><span class="sr">Excel </span>365</span></span>
+</div>
+<div aria-label="Excel for Mac" class="compat" role="list">
+<span class="c plat" role="listitem"><span class="cx"><img alt="" class="osi" height="16" src="icons/mac.png" width="16"/>Mac, Apple silicon and Intel</span></span><span class="c ver un" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-mac-2011.png" width="16"/></span><span class="sr">Excel </span>2011<span class="sr"> (untested)</span></span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-mac-2016.png" width="16"/></span><span class="sr">Excel </span>2016</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-mac-2019.png" width="16"/></span><span class="sr">Excel </span>2019</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-mac-2021.png" width="16"/></span><span class="sr">Excel </span>2021</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-mac-2024.png" width="16"/></span><span class="sr">Excel </span>2024</span></span><span class="c ver" role="listitem"><span class="cx"><span class="vi"><svg aria-hidden="true" class="pxi16"><use href="#p-xl"></use></svg><img alt="" height="16" onerror="this.remove()" src="icons/excel-mac-365.png" width="16"/></span><span class="sr">Excel </span>365</span></span>
+</div>
+<p class="c dimtx"><span class="cx">Not supported: Excel on the web, iPad and iPhone, which can’t run VBA. Untested: Excel 2007 for Windows and Excel 2011 for Mac.</span></p>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-shortcuts" class="sec" id="shortcuts">
+<h2 class="tall hd" id="h-shortcuts"><span><svg aria-hidden="true" class="hdi"><use href="#p-kbd"></use></svg>Shortcuts and macros</span></h2>
+<div class="band g body">
+<div class="col">
+<p class="c"><span class="cx">Each action is a key, a button on the Auditor tab and a macro you can run from <span class="k in">Alt+F8</span>. The formatting cycles read the active cell and apply the next format in the list to the whole selection.</span></p>
+<p class="c"><span class="cx">On a Mac, use Control for Ctrl and Option for Alt.</span></p>
+</div>
+<div class="side">
+<div aria-label="Keys and buttons inside the tracer" class="t tk rec" role="table">
+<div class="r" role="row"><div class="c h bb l2" role="columnheader"><span class="cx">In the tracer</span></div><div class="c h bb r3" role="columnheader"><span class="cx">What it does</span></div></div>
+<div class="r" role="row"><div class="c l2 in" role="rowheader"><span class="cx">↑ ↓</span></div><div class="c r3" role="cell"><span class="cx">Move through the list. Excel jumps to each cell.</span></div></div>
+<div class="r" role="row"><div class="c l2" role="rowheader"><span class="cx"><span class="in">Enter</span> or double-click</span></div><div class="c r3" role="cell"><span class="cx">Close the tracer and stay on that cell.</span></div></div>
+<div class="r" role="row"><div class="c l2 in" role="rowheader"><span class="cx">Esc</span></div><div class="c r3" role="cell"><span class="cx">Close the tracer and go back to where you started.</span></div></div>
+</div>
+</div>
+<div aria-label="Shortcuts and macros, with default keys for Windows and Mac" class="t sc rec" role="table">
+<div class="r hrow" role="row"><div class="c h bb" role="columnheader"><span class="cx">Action</span></div><div class="c h bb" role="columnheader"><span class="cx">Macro</span></div><div class="c h bb" role="columnheader"><span class="cx">Windows keys</span></div><div class="c h bb" role="columnheader"><span class="cx">Mac keys</span></div><div class="c h bb" role="columnheader"><span class="cx">What it does</span></div></div>
+<div class="r" role="row"><div class="c grp bb" role="columnheader"><span class="cx">Trace</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-prec"></use></svg><span><span class="cx">Trace precedents</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">TracePrecedents</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+{</span></span> <span class="k"><span class="cx"><i>or</i> Ctrl+[</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧{</span><span class="sr">Control Shift left brace</span></span></span> <span class="k"><span class="cx"><i>or</i> <span aria-hidden="true">⌃[</span><span class="sr">Control left bracket</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Opens the tracer with the cells the formula uses, in formula order.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-dep"></use></svg><span><span class="cx">Trace dependents</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">TraceDependents</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+}</span></span> <span class="k"><span class="cx"><i>or</i> Ctrl+]</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧}</span><span class="sr">Control Shift right brace</span></span></span> <span class="k"><span class="cx"><i>or</i> <span aria-hidden="true">⌃]</span><span class="sr">Control right bracket</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Opens the tracer with the cells that use this one.</span></div></div>
+<div class="r" role="row"><div class="c grp bb" role="columnheader"><span class="cx">Color</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-auto"></use></svg><span><span class="cx">Autocolor</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">AutoColor</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Alt+. (period)</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⌥. (period)</span><span class="sr">Control Option period</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Colors cells by content: <span class="in">blue</span> for typed-in numbers, black for formulas, <span class="lk">green</span> for links to other sheets or files.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-bb"></use></svg><span><span class="cx">Blue or black</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">BlueBlackCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+; (semicolon)</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃; (semicolon)</span><span class="sr">Control semicolon</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Switches the font between black and blue.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-font"></use></svg><span><span class="cx">Font color cycle</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">ColorCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+: (colon)</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧: (colon)</span><span class="sr">Control Shift colon</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Purple, then green, red and white.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-fill"></use></svg><span><span class="cx">Fill cycle</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">FillCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+K</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧K</span><span class="sr">Control Shift K</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Light yellow, then light gray, then none.</span></div></div>
+<div class="r" role="row"><div class="c grp bb" role="columnheader"><span class="cx">Number format</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-num"></use></svg><span><span class="cx">Number</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">NumberCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+1</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧1</span><span class="sr">Control Shift 1</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">1,235 then 1,234.5 then 1,234.50, with negatives in brackets and a dash for zero.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-pct"></use></svg><span><span class="cx">Percent</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">PercentCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+5</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧5</span><span class="sr">Control Shift 5</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">25.6% then 25.60% then 26%.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-mult"></use></svg><span><span class="cx">Multiple</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">MultipleCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+X</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧X</span><span class="sr">Control Shift X</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">8.3x then 8.25x then 8x.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-year"></use></svg><span><span class="cx">Year</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">YearCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+Y</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧Y</span><span class="sr">Control Shift Y</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">2026A then 2026E then 2026. The value stays 2026.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-inc"></use></svg><span><span class="cx">More decimals</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">IncreaseDecimal</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+. (period)</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃. (period)</span><span class="sr">Control period</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Shows one more decimal place.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-dec"></use></svg><span><span class="cx">Fewer decimals</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">DecreaseDecimal</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+, (comma)</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃, (comma)</span><span class="sr">Control comma</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Shows one fewer decimal place.</span></div></div>
+<div class="r" role="row"><div class="c grp bb" role="columnheader"><span class="cx">Borders and alignment</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-bcyc"></use></svg><span><span class="cx">Border cycle</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">BorderCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+B</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧B</span><span class="sr">Control Shift B</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Bottom, then top and bottom, then outline, then none.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-btop"></use></svg><span><span class="cx">Top border</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">BorderTopToggle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Alt+Shift+↑</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⌥⇧↑</span><span class="sr">Control Option Shift Up arrow</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Adds a thin border on the top edge of the selection, or removes it if it’s already there.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-bbot"></use></svg><span><span class="cx">Bottom border</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">BorderBottomToggle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Alt+Shift+↓</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⌥⇧↓</span><span class="sr">Control Option Shift Down arrow</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">The same, on the bottom edge.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-blef"></use></svg><span><span class="cx">Left border</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">BorderLeftToggle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Alt+Shift+←</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⌥⇧←</span><span class="sr">Control Option Shift Left arrow</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">The same, on the left edge.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-brig"></use></svg><span><span class="cx">Right border</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">BorderRightToggle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Alt+Shift+→</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⌥⇧→</span><span class="sr">Control Option Shift Right arrow</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">The same, on the right edge.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-align"></use></svg><span><span class="cx">Alignment cycle</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">AlignCycle</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Shift+H</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⇧H</span><span class="sr">Control Shift H</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Center across selection, then left, center, right and general.</span></div></div>
+<div class="r" role="row"><div class="c grp bb" role="columnheader"><span class="cx">Grouping</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-coll"></use></svg><span><span class="cx">Collapse groups</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">Contract</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="none">No default key</span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="none">No default key</span></span></div><div class="c desc" role="cell"><span class="cx">Collapses grouped rows and columns on every sheet. Use the button on the Auditor tab or run the macro.</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-expa"></use></svg><span><span class="cx">Expand groups</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">Expand</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="none">No default key</span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="none">No default key</span></span></div><div class="c desc" role="cell"><span class="cx">Expands grouped rows and columns on every sheet. Use the button on the Auditor tab or run the macro.</span></div></div>
+<div class="r" role="row"><div class="c grp bb" role="columnheader"><span class="cx">Settings</span></div></div>
+<div class="r" role="row"><div class="c act" role="rowheader"><svg aria-hidden="true" class="ic"><use href="#i-set"></use></svg><span><span class="cx">Settings</span></span></div><div class="kv km" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Macro</span></span><span class="c val">ShowSettings</span></div><div class="kv kw" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Windows</span></span><span class="c val in"><span class="k"><span class="cx">Ctrl+Alt+Shift+S</span></span></span></div><div class="kv kx" role="cell"><span aria-hidden="true" class="c lab"><span class="cx">Mac</span></span><span class="c val in"><span class="k"><span class="cx"><span aria-hidden="true">⌃⌥⇧S</span><span class="sr">Control Option Shift S</span></span></span></span></div><div class="c desc" role="cell"><span class="cx">Opens the Settings dialog.</span></div></div>
+</div>
+<div class="notes">
+<p class="c"><span class="cx">Keys are in <span class="in">blue</span> because they’re inputs: change any of them, or turn them off, in <a href="#settings">Settings</a>.</span></p>
+<p class="c"><span class="cx">Mac keys: ⌃ is Control, ⌥ is Option and ⇧ is Shift.</span></p>
+<p class="c"><span class="cx">While the add-in is loaded, some keys replace Excel’s own, such as Ctrl+; for today’s date. They return when it’s turned off.</span></p>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-settings" class="sec" id="settings">
+<h2 class="tall hd" id="h-settings"><span><svg aria-hidden="true" class="hdi"><use href="#p-cpl"></use></svg>Settings</span></h2>
+<div class="band g body">
+<div class="col">
+<p class="c"><span class="cx">Open Settings with <span class="k in">Ctrl+Alt+Shift+S</span> or the Settings button on the Auditor tab.</span></p>
+<dl class="t st rec">
+<div class="r"><dt class="c l2"><span class="cx">Shortcuts</span></dt><dd class="c r3"><span class="cx">Turn any shortcut on or off. To change a key, click its Key box and press the new combination. Settings warns you about conflicts.</span></dd></div>
+<div class="r"><dt class="c l2"><span class="cx">Number formats</span></dt><dd class="c r3"><span class="cx">Edit the list each number cycle steps through, with a live preview.</span></dd></div>
+<div class="r"><dt class="c l2"><span class="cx">Colors</span></dt><dd class="c r3"><span class="cx">Set the autocolor, font and fill colors as RGB or hex values. On Windows there’s a color picker too.</span></dd></div>
+<div class="r"><dt class="c l2"><span class="cx">Saving</span></dt><dd class="c r3"><span class="cx"><b>Save</b> applies your changes and <b>Reset everything</b> restores the defaults. Settings stay on your computer and carry over to new versions.</span></dd></div>
+</dl>
+</div>
+<figure class="fig set">
+<div aria-label="The Settings dialog. The Shortcuts tab lists each action with its key and whether it is on. Below the list are a Shortcut on checkbox, a Key box and a Default key button, and at the bottom Reset everything, Save and Cancel." class="dlg sd" role="img" style="--rows:var(--rows-set)">
+<div class="dlg-title"><span>Auditor Settings</span><svg aria-hidden="true" viewbox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="#000" stroke-width="1.1"></path></svg></div>
+<div aria-hidden="true" class="sd-body">
+<div class="sd-tabs"><span class="on">Shortcuts</span><span>Number formats</span><span>Colors</span></div>
+<div class="sd-page">
+<div class="dlg-listwrap sd-list"><ul class="dlg-list"><li class="on"><span>Trace precedents</span><span>Ctrl+Shift+[</span><span>On</span></li><li><span>Trace dependents</span><span>Ctrl+Shift+]</span><span>On</span></li><li><span>Trace precedents (second key)</span><span>Ctrl+[</span><span>On</span></li><li><span>Trace dependents (second key)</span><span>Ctrl+]</span><span>On</span></li><li><span>Increase decimals</span><span>Ctrl+.</span><span>On</span></li><li><span>Decrease decimals</span><span>Ctrl+,</span><span>On</span></li><li><span>Font color: black / blue</span><span>Ctrl+;</span><span>On</span></li><li><span>Font color cycle</span><span>Ctrl+Shift+:</span><span>On</span></li><li><span>Autocolor inputs, formulas and links</span><span>Ctrl+Alt+.</span><span>On</span></li><li><span>Number format cycle</span><span>Ctrl+Shift+1</span><span>On</span></li><li><span>Percent format cycle</span><span>Ctrl+Shift+5</span><span>On</span></li><li><span>Multiple (0.0x) format cycle</span><span>Ctrl+Shift+X</span><span>On</span></li><li><span>Year format cycle (A / E)</span><span>Ctrl+Shift+Y</span><span>On</span></li><li><span>Fill color cycle</span><span>Ctrl+Shift+K</span><span>On</span></li><li><span>Border cycle</span><span>Ctrl+Shift+B</span><span>On</span></li><li><span>Top border on/off</span><span>Ctrl+Alt+Shift+Up</span><span>On</span></li></ul><div class="dlg-scroll"><b class="up"></b><b class="thumb"></b><i></i><b class="dn"></b></div></div>
+<div class="sd-edit"><span class="sd-chk"><i></i>Shortcut on</span><span class="sd-kl">Key:</span><span class="dlg-box sd-key">Ctrl+Shift+[</span><span class="wb">Default key</span></div>
+<p class="sd-hint">To change a key, click the Key box and press the new combination (Ctrl and/or Alt plus a key).</p>
+<p class="sd-warn">While the add-in is loaded, this replaces Excel’s own Ctrl+Shift+[ (Select all precedents).</p>
+</div>
+<div class="sd-foot"><span class="wb">Reset everything</span><span class="wb">Save</span><span class="wb">Cancel</span></div>
+</div>
+</div>
+</figure>
+</div>
+</section>
+<section aria-labelledby="h-questions" class="sec" id="questions">
+<h2 class="tall hd" id="h-questions"><span><svg aria-hidden="true" class="hdi"><use href="#p-help"></use></svg>Questions</span></h2>
+<div class="band g body">
+<dl class="t faq rec">
+<div class="r"><dt class="c"><span class="cx">I don’t see the Auditor tab</span></dt><dd class="c"><span class="cx">Check that the add-in is ticked: on Windows under File &gt; Options &gt; Add-ins, then Go; on a Mac under Tools &gt; Excel Add-ins. Then restart Excel. On Windows, if Excel says the add-in is blocked, unblock the file (install step 1). On a Mac, choose Enable Macros if asked. The Auditor tab appears after Excel’s own tabs.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">Excel warns about macros every time</span></dt><dd class="c"><span class="cx">An add-in that’s ticked in the Add-ins list normally loads without asking. If Excel keeps asking, make sure you installed it that way rather than opening the file directly. On Windows you can also add its folder under File &gt; Options &gt; Trust Center &gt; Trust Center Settings &gt; Trusted Locations. Avoid Enable all macros: it lets every workbook’s macros run.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">A shortcut doesn’t work</span></dt><dd class="c"><span class="cx">Check in Settings that the shortcut is on. If it is, something else may be catching the key before Excel sees it. On a Mac, Control with the arrow keys switches desktops through Mission Control; you can turn that off in System Settings, Keyboard, Keyboard Shortcuts. If you run Windows in Parallels, set it to send macOS system shortcuts to Windows.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">Does it change my workbooks or send data anywhere?</span></dt><dd class="c"><span class="cx">It only changes what you ask it to, such as a number format or a border. It has no network access, so nothing leaves your computer.</span></dd></div>
+<div class="r"><dt class="c"><span class="cx">How do I remove it?</span></dt><dd class="c"><span class="cx">Untick it in the add-ins list and restart Excel. Its keys go back to Excel’s own, and you can delete Auditor.xlam.</span></dd></div>
+</dl>
+</div>
+</section>
+<footer class="band g body footband">
+<div class="c dl home"><a class="btn big" href="https://innerfield.com/"><img alt="" class="headi" height="22" src="img/head.png" width="18"/>Return to innerfield.com</a></div>
+</footer>
+</main>
+</div>
+<nav aria-label="Sections" class="tabs">
+<a aria-current="true" href="#top">Overview</a>
+<a href="#origins">Origins</a>
+<a href="#vba">Why VBA</a>
+<a href="#install">Install</a>
+<a href="#shortcuts">Shortcuts</a>
+<a href="#settings">Settings</a>
+<a href="#questions">Questions</a>
+</nav>
+</div></div>
+<script>
+/* Numbers the rows from their real heights (some rows are taller, as in Excel)
+   and names the active cell. Without the script the row numbers are approximate. */
+(function () {
+  var gutter = document.querySelector(".rownums"), main = document.getElementById("main");
+  var nameBox = document.getElementById("nameBox"), wide = window.matchMedia("(min-width: 760px)");
+  var RH = 24, last = "";
+  function build() {
+    var heights = [];
+    function add(el) {
+      if (el.tagName === "SECTION") { [].forEach.call(el.children, add); return; }
+      var h = el.getBoundingClientRect().height;
+      if (!h) return;
+      if (el.classList.contains("tall")) heights.push(h);
+      else for (var n = Math.round(h / RH); n > 0; n--) heights.push(RH);
+    }
+    [].forEach.call(main.children, add);
+    var key = heights.join(",");
+    if (key !== last) {
+      last = key;
+      gutter.innerHTML = heights.map(function (h, i) {
+        return '<div style="height:' + h + 'px"' + (i === 0 ? ' class="hot"' : "") + ">" + (i + 1) + "</div>";
+      }).join("");
+      gutter.classList.add("built");
+    }
+  }
+  var queued = false;
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; build(); }); } }
+  build();
+  if ("ResizeObserver" in window) new ResizeObserver(soon).observe(main);
+  window.addEventListener("resize", soon);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+})();
+/* Selecting cells, as in Excel. From the start the arrow keys move the active cell and the sheet scrolls
+   with it; Page Up and Page Down move a screenful, Ctrl+Home and Ctrl+End go to the first and last row.
+   Click a cell, drag or Shift+click for a range; Shift+arrow extends. Once you've clicked into the sheet,
+   Enter and Tab move too. Esc gives the keys back to the page. The name box shows the address and the
+   formula bar the cell's contents. Nothing here runs until you click or press a key. */
+(function () {
+  var main = document.getElementById("main"), gutter = document.querySelector(".rownums");
+  var colhead = document.querySelector(".colhead"), nameBox = document.getElementById("nameBox");
+  var fText = document.getElementById("fText");
+  var staticBox = document.querySelector(".blank .selbox");
+  var box = null, anchor = { c: 0, r: 0 }, focus = { c: 0, r: 0 }, keys = true, engaged = false, dragging = false;
+
+  function cols() {
+    var out = [], gut = colhead.querySelector(".corner").offsetWidth;
+    [].forEach.call(colhead.children, function (el, i) {
+      if (i === 0 || !el.offsetWidth) return;
+      out.push({ x: el.offsetLeft - gut, w: el.offsetWidth });
+    });
+    return out;
+  }
+  function rows() {
+    return [].map.call(gutter.children, function (el) { return { y: el.offsetTop, h: el.offsetHeight }; });
+  }
+  function letter(i) { var s = ""; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; }
+  function hit(x, y) {
+    var C = cols(), R = rows(), c = 0, r = 0;
+    for (var i = 0; i < C.length; i++) if (x >= C[i].x) c = i;
+    for (var j = 0; j < R.length; j++) if (y >= R[j].y) r = j;
+    return { c: c, r: r };
+  }
+  function cellText(c, r) {
+    var C = cols(), R = rows();
+    if (!C[c] || !R[r]) return "";
+    var rect = main.getBoundingClientRect();
+    var x = rect.left + C[c].x + C[c].w / 2, y = rect.top + R[r].y + R[r].h / 2;
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null;
+    var stack = document.elementsFromPoint(x, y);
+    for (var k = 0; k < stack.length; k++) {
+      var el = stack[k];
+      if (!main.contains(el) || el.closest(".dlg,.pic,.selbox")) continue;
+      var cell = el.closest(".c,.tall h1 span,.tall h2 span");
+      if (cell && main.contains(cell)) return cell.textContent.replace(/\s+/g, " ").trim();
+      if (el.classList.contains("band") || el.classList.contains("tall") || el === main) return "";
+    }
+    return "";
+  }
+  function draw(scroll) {
+    var C = cols(), R = rows();
+    if (!R.length) return;
+    function clamp(p) { p.c = Math.max(0, Math.min(C.length - 1, p.c)); p.r = Math.max(0, Math.min(R.length - 1, p.r)); }
+    clamp(anchor); clamp(focus);
+    var c0 = Math.min(anchor.c, focus.c), c1 = Math.max(anchor.c, focus.c), r0 = Math.min(anchor.r, focus.r), r1 = Math.max(anchor.r, focus.r);
+    if (!box) {
+      box = document.createElement("span");
+      box.className = "selbox live"; box.setAttribute("aria-hidden", "true");
+      box.innerHTML = '<span class="rng"></span>';
+      main.appendChild(box);
+      if (staticBox) staticBox.remove();
+    }
+    box.style.left = (C[c0].x - 1) + "px"; box.style.top = (R[r0].y - 1) + "px";
+    box.style.width = (C[c1].x + C[c1].w - C[c0].x + 1) + "px"; box.style.height = (R[r1].y + R[r1].h - R[r0].y + 1) + "px";
+    box.classList.toggle("multi", c0 !== c1 || r0 !== r1);
+    [].forEach.call(document.querySelectorAll(".hot,.hot2"), function (n) { n.classList.remove("hot", "hot2"); });
+    var heads = [].filter.call(colhead.children, function (el, i) { return i > 0 && el.offsetWidth; });
+    for (var i = c0; i <= c1; i++) if (heads[i]) heads[i].classList.add("hot2");
+    for (var j = r0; j <= r1; j++) if (gutter.children[j]) gutter.children[j].classList.add("hot2");
+    nameBox.textContent = dragging && (c0 !== c1 || r0 !== r1) ? (r1 - r0 + 1) + "R x " + (c1 - c0 + 1) + "C" : letter(anchor.c) + (anchor.r + 1);
+    if (scroll) {
+      var rect = main.getBoundingClientRect(), top = rect.top + R[focus.r].y, bottom = top + R[focus.r].h;
+      var head = document.querySelector(".chrome").getBoundingClientRect().bottom, foot = document.querySelector(".tabs").getBoundingClientRect().top;
+      if (top < head) scrollBy({ top: top - head - 4, behavior: "instant" }); else if (bottom > foot) scrollBy({ top: bottom - foot + 4, behavior: "instant" });
+    }
+    var t = cellText(anchor.c, anchor.r);
+    fText.textContent = t === null ? fText.textContent : t;
+  }
+  function at(e) { var r = main.getBoundingClientRect(); return hit(e.clientX - r.left, e.clientY - r.top); }
+
+  main.addEventListener("mousedown", function (e) {
+    if (e.button !== 0 || e.target.closest("a,button,.btn,summary,.dlg,img")) return;
+    e.preventDefault();
+    var p = at(e);
+    if (e.shiftKey) focus = p; else { anchor = p; focus = { c: p.c, r: p.r }; }
+    keys = true; engaged = true; dragging = true; main.classList.add("picking");
+    draw(false);
+  });
+  document.addEventListener("mousemove", function (e) { if (dragging) { focus = at(e); draw(false); } });
+  document.addEventListener("mouseup", function () { if (dragging) { dragging = false; draw(false); } });
+  document.addEventListener("mousedown", function (e) { if (!main.contains(e.target)) { engaged = false; main.classList.remove("picking"); } });
+  /* The first row whose top is on screen below the formula bar, and the last whose bottom is above the sheet tabs. */
+  function view() {
+    var R = rows(), top = main.getBoundingClientRect().top;
+    var head = document.querySelector(".chrome").getBoundingClientRect().bottom, foot = document.querySelector(".tabs").getBoundingClientRect().top;
+    var first = -1, last = -1;
+    for (var i = 0; i < R.length; i++) {
+      var y = top + R[i].y;
+      if (first < 0 && y >= head - 1) first = i;
+      if (y + R[i].h <= foot + 1) last = i;
+    }
+    return { first: Math.max(0, first), last: Math.max(0, last) };
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.metaKey || dragging) return;
+    var t = e.target, onControl = t && t.closest && t.closest("a,button,input,textarea,select,summary,[contenteditable]");
+    if (e.key === "Escape") { keys = false; engaged = false; main.classList.remove("picking"); return; }
+    if (!keys) return;
+    var ext = e.shiftKey, d = null, v = view(), page = Math.max(1, v.last - v.first), jump = false;
+    if (e.ctrlKey) {
+      if (e.key === "Home") { anchor = { c: 0, r: 0 }; focus = { c: 0, r: 0 }; ext = false; d = [0, 0]; jump = true; }
+      else if (e.key === "End") { d = [0, 100000]; jump = true; }
+      else return;
+    } else {
+      d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], PageDown: [0, page], PageUp: [0, -page] }[e.key];
+      if (e.key === "Home") d = [-focus.c, 0];
+      /* Enter and Tab belong to links and buttons until you've clicked into the sheet. */
+      if (!d && engaged && !onControl && (e.key === "Enter" || e.key === "Tab")) { d = e.key === "Enter" ? [0, e.shiftKey ? -1 : 1] : [e.shiftKey ? -1 : 1, 0]; ext = false; }
+      if (!d) return;
+      if (e.key.indexOf("Page") === 0) { ext = false; jump = true; }
+    }
+    e.preventDefault();
+    /* If you've scrolled away from the active cell, pick up from the top (or bottom) of what's on screen. */
+    var at = ext ? focus : anchor;
+    if (!ext && (at.r < v.first || at.r > v.last) && !(e.ctrlKey)) { at.r = at.r < v.first ? v.first : v.last; if (d[1] !== 0 && Math.abs(d[1]) === 1) d = [d[0], 0]; }
+    var before = anchor.r;
+    if (ext) { focus = { c: focus.c + d[0], r: focus.r + d[1] }; }
+    else { anchor = { c: anchor.c + d[0], r: anchor.r + d[1] }; focus = { c: anchor.c, r: anchor.r }; }
+    /* Page Up and Page Down scroll the sheet by the same rows the selection moved, as Excel does. */
+    if (e.key.indexOf("Page") === 0) {
+      var R = rows(); anchor.r = Math.max(0, Math.min(R.length - 1, anchor.r)); focus.r = anchor.r;
+      scrollBy({ top: R[anchor.r].y - R[before].y, behavior: "instant" });
+    }
+    draw(true);
+    if (focus.r === 0) scrollTo({ top: 0, behavior: "instant" });
+    if (!ext) { anchor.c = focus.c; anchor.r = focus.r; }
+  });
+  var redraw = function () { if (box) draw(false); };
+  window.addEventListener("resize", redraw);
+  if ("ResizeObserver" in window) new ResizeObserver(redraw).observe(main);
+})();
+/* The animated workbook at the top of the page: someone working out why 2027E EBITDA jumped. They trace
+   EBITDA, drill through gross profit into revenue, follow it to the monthly build on another sheet, drill
+   through customers and a dense ARPU formula, and flick between sheets until they land on a typed-in input.
+   Excel's blue trace arrows build up as they go. It pauses off screen, on request, and when the person
+   prefers reduced motion (then it shows one still frame, with a play button). */
+(function () {
+  var fig = document.querySelector(".hero-fig");
+  if (!fig) return;
+  var C = function (l, w, t) { return { l: l, w: w, t: !!t }; };
+  var B = function (v) { return [v, "in"]; }, G = function (v) { return [v, "lk"]; };
+  var UE = "'Unit Economics'!";
+  var F = {
+    D8: "=SUMIFS(" + UE + "$AB$42:$AM$42," + UE + "$AB$3:$AM$3,D$1)+SUMPRODUCT(" + UE + "$AB$44:$AM$46*(1+Assumptions!$D$22))-IFERROR(INDEX(Adjustments!$D$6:$D$14,MATCH(D$1,Adjustments!$B$6:$B$14,0)),0)+IF(D$2=\"E\",D10*(1-$C$13),0)-D11",
+    AB42: "=ROUND(AB40*INDEX(Assumptions!$D$19:$H$19,MATCH(AB$3,Assumptions!$D$7:$H$7,0))-AB40*AB$8*(1-INDEX(Assumptions!$D$19:$H$19,MATCH(AB$3,Assumptions!$D$7:$H$7,0))),1)",
+    AB40: "=ROUND((AB36*AB37+AB39*$C$39*(1-AB$7))*(1-AB$8)/1000,1)+IFERROR(VLOOKUP(AB$3,Adjustments!$B$17:$D$22,3,FALSE)/12,0)",
+    AB37: "=AA37*(1+IF(MOD(AB$5,12)=Assumptions!$D$13,INDEX(Assumptions!$D$12:$H$12,MATCH(AB$3,Assumptions!$D$7:$H$7,0)),0))*(1-MAX(AB$7,Assumptions!$D$23*(AB$6=\"Y\")))+IF(AND(AB$6=\"Y\",AB36>Assumptions!$D$16),$C$37,0)",
+    AB36: "=ROUND(AA36*(1-AB38)+AB39*(1+IF(AB$6=\"Y\",Assumptions!$D$24,0)),0)",
+    AA37: "=Z37*(1+IF(MOD(AA$5,12)=Assumptions!$D$13,INDEX(Assumptions!$D$12:$H$12,MATCH(AA$3,Assumptions!$D$7:$H$7,0)),0))*(1-MAX(AA$7,Assumptions!$D$23*(AA$6=\"Y\")))+IF(AND(AA$6=\"Y\",AA36>Assumptions!$D$16),$C$37,0)",
+    AB44: "=-AB$36*Assumptions!$D$25*(1+Assumptions!$D$22)^(AB$5/12)"
+  };
+  var SHEETS = {
+    "Summary": {
+      cols: [C("A", 150, 1), C("B", 70), C("C", 70), C("D", 70), C("E", 70)],
+      rows: [
+        [1, [["($ in thousands)", "it hdr bb"], ["2025A", "b hdr bb"], ["2026E", "b hdr bb"], ["2027E", "b hdr bb"], ["2028E", "b hdr bb"]]],
+        [2, [["Case", "it"], B("A"), B("E"), B("E"), B("E")]],
+        [3, ["Customers", G("112"), G("168"), G("236"), G("305")]],
+        [4, ["Revenue", G("1,214.6"), G("2,018.3"), G("3,253.9"), G("4,312.9")]],
+        [5, ["Gross profit", G("850.2"), G("1,432.9"), G("2,342.8"), G("3,148.4")]],
+        [6, [["% gross margin", "it"], ["70.0%", "it"], ["71.0%", "it"], ["72.0%", "it"], ["73.0%", "it"]]],
+        [7, ["Operating expenses", G("(1,108.4)"), G("(1,402.6)"), G("(1,690.2)"), G("(1,955.0)")]],
+        [8, [["EBITDA", "b"], ["(234.4)", "b bt"], ["41.9", "b bt"], ["656.4", "b bt"], ["1,223.4", "b bt"]]],
+        [9, [["% margin", "it"], ["(19.3%)", "it"], ["2.1%", "it"], ["20.2%", "it"], ["28.4%", "it"]]],
+        [10, ["Add-backs", B("12.0"), B("30.0"), B("45.0"), B("40.0")]],
+        [11, ["One-time costs", B("–"), B("25.0"), B("30.0"), B("–")]],
+        [12, []],
+        [13, ["Add-back haircut", "", B("25.0%"), "", ""]],
+        [14, []], [15, []], [16, []], [17, []], [18, []], [19, []], [20, []], [21, []], [22, []]
+      ],
+      f: { D8: F.D8, D5: "=SUMIFS(" + UE + "$AB$42:$AM$42," + UE + "$AB$3:$AM$3,D$1)", D4: "=SUMIFS(" + UE + "$AB$40:$AM$40," + UE + "$AB$3:$AM$3,D$1)",
+           D7: "=SUMPRODUCT(" + UE + "$AB$44:$AM$46*(1+Assumptions!$D$22))", D1: "2027E", D2: "E", D10: "45", D11: "30", C13: "25%" }
+    },
+    "Unit Economics": {
+      cols: [C("A", 120, 1), C("C", 50), C("AA", 70), C("AB", 70), C("AC", 70), C("AD", 70)],
+      freeze: 5,
+      rows: [
+        [3, [["Year", "b hdr bb"], ["Input", "b hdr bb"], ["2026E", "b hdr bb"], ["2027E", "b hdr bb"], ["2027E", "b hdr bb"], ["2027E", "b hdr bb"]]],
+        [5, [["Month #", "it"], "", "24", "25", "26", "27"]],
+        [6, ["Promo month", "", B("N"), B("Y"), B("N"), B("N")]],
+        [7, ["Promo discount", "", B("0.0%"), B("5.0%"), B("0.0%"), B("0.0%")]],
+        [8, ["Bad debt", "", B("1.0%"), B("1.0%"), B("1.0%"), B("1.0%")]],
+        [36, ["Customers", "", "228", "237", "245", "252"]],
+        [37, ["ARPU ($ / month)", B("25.0"), "1,050.0", "1,062.4", "1,062.4", "1,062.4"]],
+        [38, [["Monthly churn", "it"], "", ["2.0%", "lk it"], ["2.0%", "lk it"], ["2.0%", "lk it"], ["2.0%", "lk it"]]],
+        [39, ["New customers", B("99.0"), G("12"), G("13"), G("13"), G("12")]],
+        [40, [["Revenue ($000)", "b"], "", ["238.2", "b bt"], ["250.6", "b bt"], ["258.9", "b bt"], ["266.2", "b bt"]]],
+        [41, [["Gross margin", "it"], "", ["71.0%", "lk it"], ["72.0%", "lk it"], ["72.0%", "lk it"], ["72.0%", "lk it"]]],
+        [42, ["Gross profit", "", "167.4", "179.6", "185.6", "190.8"]],
+        [43, []],
+        [44, ["Sales & marketing", "", "(61.2)", "(63.0)", "(64.9)", "(66.8)"]],
+        [45, ["General & admin", "", "(48.0)", "(48.0)", "(49.5)", "(49.5)"]],
+        [46, ["R&D", "", "(30.5)", "(31.0)", "(31.0)", "(31.6)"]],
+        [47, []], [48, []], [49, []], [50, []], [51, []]
+      ],
+      f: { AB42: F.AB42, AB40: F.AB40, AB37: F.AB37, AB36: F.AB36, AA37: F.AA37, AB44: F.AB44,
+           AB3: "2027E", AB5: "=AA5+1", AB6: "Y", AB7: "5%", AB8: "1%", C37: "25", C39: "99", AB39: "=ROUND(Assumptions!$D$17*(1+AB$5/48),0)" }
+    },
+    "Assumptions": {
+      cols: [C("A", 170, 1), C("D", 54), C("E", 54), C("F", 54), C("G", 54), C("H", 54)],
+      rows: [
+        [7, [["Year", "b hdr bb"], ["2025A", "b hdr bb"], ["2026E", "b hdr bb"], ["2027E", "b hdr bb"], ["2028E", "b hdr bb"], ["2029E", "b hdr bb"]]],
+        [8, []],
+        [9, [["Pricing", "b bb"], ["", "bb"], ["", "bb"], ["", "bb"], ["", "bb"], ["", "bb"]]],
+        [10, ["Starting ARPU ($ / month)", B("1,000.0")]],
+        [11, []],
+        [12, ["Annual price increase", B("3.0%"), B("3.5%"), B("4.0%"), B("4.0%"), B("4.0%")]],
+        [13, ["Increase applies in month", B("1")]],
+        [14, []],
+        [15, [["Customers", "b bb"], ["", "bb"], ["", "bb"], ["", "bb"], ["", "bb"], ["", "bb"]]],
+        [16, ["Promo threshold (customers)", B("200")]],
+        [17, ["New customers / month", B("8")]],
+        [18, ["Monthly churn", B("2.0%")]],
+        [19, ["Gross margin", B("70.0%"), B("71.0%"), B("72.0%"), B("73.0%"), B("73.0%")]],
+        [20, []],
+        [21, [["Operating costs", "b bb"], ["", "bb"], ["", "bb"], ["", "bb"], ["", "bb"], ["", "bb"]]],
+        [22, ["Cost inflation", B("3.0%")]],
+        [23, ["Max promo discount", B("5.0%")]],
+        [24, ["Promo uplift, new customers", B("10.0%")]],
+        [25, ["Cost per customer ($000)", B("0.59")]],
+        [26, []], [27, []], [28, []], [29, []], [30, []]
+      ],
+      f: { D12: "3%", E12: "3.5%", F12: "4%", D13: "1", D16: "200", D19: "70%", D22: "3%", D23: "5%", D7: "2025A" }
+    },
+    "Adjustments": {
+      cols: [C("A", 24), C("B", 70, 1), C("C", 200, 1), C("D", 80)],
+      rows: [
+        [4, [["", "hdr bb"], ["Year", "b hdr bb"], ["Description", "b hdr bb"], ["Amount", "b hdr bb"]]],
+        [5, [["", ""], ["EBITDA adjustments", "b"]]],
+        [6, ["", "2025A", "Lease exit", B("(18.0)")]],
+        [7, ["", "2026E", "Systems migration", B("(22.5)")]],
+        [8, ["", "2027E", "Pricing consultant", B("(15.0)")]],
+        [9, ["", "2028E", "Office move", B("(9.0)")]],
+        [10, []], [11, []], [12, []], [13, []], [14, []], [15, []],
+        [16, [["", ""], ["Revenue adjustments", "b"]]],
+        [17, ["", "2026E", "Reseller true-up", B("6.0")]],
+        [18, ["", "2027E", "Annual prepay credit", B("(12.0)")]],
+        [19, ["", "2028E", "Partner rebate", B("(8.4)")]],
+        [20, []], [21, []], [22, []], [23, []], [24, []], [25, []], [26, []]
+      ],
+      f: { D8: "-15", B6: "2025A", D18: "-12" }
+    }
+  };
+  /* Each tracer list item: [name in the list, text to highlight in the formula, occurrence, formula behind it,
+     where Excel jumps: [sheet, cell, end of range]] */
+  var T = {
+    D8: { sheet: "Summary", origin: "Summary!$D$8", formula: F.D8, items: [
+      [UE + "$AB$42:$AM$42", UE + "$AB$42:$AM$42", 0, F.AB42, ["Unit Economics", "AB42", "AD42"]],
+      [UE + "$AB$3:$AM$3", UE + "$AB$3:$AM$3", 0, "2027E", ["Unit Economics", "AB3", "AD3"]],
+      ["$D$1", "D$1", 0, "2027E", ["Summary", "D1"]],
+      [UE + "$AB$44:$AM$46", UE + "$AB$44:$AM$46", 0, F.AB44, ["Unit Economics", "AB44", "AD46"]],
+      ["Assumptions!$D$22", "Assumptions!$D$22", 0, "3%", ["Assumptions", "D22"]],
+      ["Adjustments!$D$6:$D$14", "Adjustments!$D$6:$D$14", 0, "-18", ["Adjustments", "D6", "D9"]],
+      ["Adjustments!$B$6:$B$14", "Adjustments!$B$6:$B$14", 0, "2025A", ["Adjustments", "B6", "B9"]],
+      ["$D$2", "D$2", 0, "E", ["Summary", "D2"]],
+      ["$D$10", "D10", 0, "45", ["Summary", "D10"]],
+      ["$C$13", "$C$13", 0, "25%", ["Summary", "C13"]],
+      ["$D$11", "D11", 0, "30", ["Summary", "D11"]]],
+      arrows: ["D1", "D2", "D10", "C13", "D11", { ext: true }] },
+    AB42: { sheet: "Unit Economics", origin: UE + "$AB$42", formula: F.AB42, items: [
+      ["$AB$40", "AB40", 0, F.AB40, ["Unit Economics", "AB40"]],
+      ["Assumptions!$D$19:$H$19", "Assumptions!$D$19:$H$19", 0, "70%", ["Assumptions", "D19", "H19"]],
+      ["$AB$3", "AB$3", 0, "2027E", ["Unit Economics", "AB3"]],
+      ["Assumptions!$D$7:$H$7", "Assumptions!$D$7:$H$7", 0, "2025A", ["Assumptions", "D7", "H7"]],
+      ["$AB$8", "AB$8", 0, "1%", ["Unit Economics", "AB8"]]],
+      arrows: ["AB40", "AB3", "AB8", { ext: true }] },
+    AB40: { sheet: "Unit Economics", origin: UE + "$AB$40", formula: F.AB40, items: [
+      ["$AB$36", "AB36", 0, F.AB36, ["Unit Economics", "AB36"]],
+      ["$AB$37", "AB37", 0, F.AB37, ["Unit Economics", "AB37"]],
+      ["$AB$39", "AB39", 0, "=ROUND(Assumptions!$D$17*(1+AB$5/48),0)", ["Unit Economics", "AB39"]],
+      ["$C$39", "$C$39", 0, "99", ["Unit Economics", "C39"]],
+      ["$AB$7", "AB$7", 0, "5%", ["Unit Economics", "AB7"]],
+      ["$AB$8", "AB$8", 0, "1%", ["Unit Economics", "AB8"]],
+      ["$AB$3", "AB$3", 0, "2027E", ["Unit Economics", "AB3"]],
+      ["Adjustments!$B$17:$D$22", "Adjustments!$B$17:$D$22", 0, "2026E", ["Adjustments", "B17", "D19"]]],
+      arrows: ["AB36", "AB37", "AB39", "C39", "AB7", "AB8", "AB3", { ext: true }] },
+    AB37: { sheet: "Unit Economics", origin: UE + "$AB$37", formula: F.AB37, items: [
+      ["$AA$37", "AA37", 0, F.AA37, ["Unit Economics", "AA37"]],
+      ["$AB$5", "AB$5", 0, "=AA5+1", ["Unit Economics", "AB5"]],
+      ["Assumptions!$D$13", "Assumptions!$D$13", 0, "1", ["Assumptions", "D13"]],
+      ["Assumptions!$D$12:$H$12", "Assumptions!$D$12:$H$12", 0, "3%", ["Assumptions", "D12", "H12"]],
+      ["$AB$3", "AB$3", 0, "2027E", ["Unit Economics", "AB3"]],
+      ["Assumptions!$D$7:$H$7", "Assumptions!$D$7:$H$7", 0, "2025A", ["Assumptions", "D7", "H7"]],
+      ["$AB$7", "AB$7", 0, "5%", ["Unit Economics", "AB7"]],
+      ["Assumptions!$D$23", "Assumptions!$D$23", 0, "5%", ["Assumptions", "D23"]],
+      ["$AB$6", "AB$6", 0, "Y", ["Unit Economics", "AB6"]],
+      ["$AB$36", "AB36", 0, F.AB36, ["Unit Economics", "AB36"]],
+      ["Assumptions!$D$16", "Assumptions!$D$16", 0, "200", ["Assumptions", "D16"]],
+      ["$C$37", "$C$37", 0, "25", ["Unit Economics", "C37"]]],
+      arrows: ["AA37", "AB5", "AB3", "AB7", "AB6", "AB36", "C37", { ext: true }] }
+  };
+  var GUT = 26, RH = 20, W = 480, H = 480, OVER = 48; /* the dialog may hang this far below the window */
+
+  /* ---- build the window ---- */
+  var wrap = document.createElement("div");
+  wrap.className = "mwrap";
+  wrap.setAttribute("role", "img");
+  wrap.setAttribute("aria-label", "Animation: in a four-sheet model, the tracer follows 2027 EBITDA through formulas with up to twelve precedents across the Summary, Unit Economics, Assumptions and Adjustments sheets, drawing Excel's blue trace arrows, until it reaches the typed-in 2027 price increase on the Assumptions sheet.");
+  wrap.innerHTML =
+    '<div class="mws">' +
+    '<div class="mw">' +
+      '<div class="mw-title"><span>Operating model.xlsx<em class="mw-say"></em></span><button type="button" class="mw-pp" aria-label="Pause animation">&#10074;&#10074;</button></div>' +
+      '<div class="mw-fbar"><div class="mw-name"></div><div class="mw-fx">fx</div><div class="mw-ftext"></div></div>' +
+      '<div class="mw-head"></div>' +
+      '<div class="mw-grid"><div class="mw-cells"></div><div class="mw-rn"></div><div class="mw-boxes"></div><div class="mw-rng" hidden></div><div class="mw-sel"></div><svg class="mw-arrows"></svg></div>' +
+      '<div class="mw-key"></div>' +
+      '<div class="mw-tabs"><span>Summary</span><span>Unit Economics</span><span>Assumptions</span><span>Adjustments</span></div>' +
+      '<div class="mw-status"></div>' +
+    "</div>" +
+    '<div class="md" hidden></div>' +
+    "</div>";
+  fig.appendChild(wrap);
+  fig.classList.add("live");
+  var q = function (sel) { return wrap.querySelector(sel); };
+  var mws = q(".mws"), cellsEl = q(".mw-cells"), rnEl = q(".mw-rn"), headEl = q(".mw-head"), selEl = q(".mw-sel"), rngEl = q(".mw-rng");
+  var boxesEl = q(".mw-boxes"), svg = q(".mw-arrows"), dlgEl = q(".md"), keyEl = q(".mw-key"), statusEl = q(".mw-status");
+  var sayEl = q(".mw-say"), nameEl = q(".mw-name"), fEl = q(".mw-ftext"), tabs = wrap.querySelectorAll(".mw-tabs span"), pp = q(".mw-pp");
+
+  function fit() {
+    var w = Math.min(W + 1, wrap.parentNode.clientWidth - 1), k = Math.min(1, w / (W + 1));
+    /* the dialog hangs about 40px past the window's right edge; shrink the whole thing if the screen ends sooner */
+    var room = document.documentElement.clientWidth - wrap.getBoundingClientRect().left - 6;
+    k = Math.min(k, room / 520);
+    mws.style.transform = k < 1 ? "scale(" + k + ")" : "";
+    wrap.style.height = Math.ceil(((H + 1) * k) / 24) * 24 + "px";
+  }
+  fit();
+  if ("ResizeObserver" in window) new ResizeObserver(fit).observe(fig);
+
+  /* ---- drawing ---- */
+  var st, drawn = "";
+  function sheet() { return SHEETS[st.sheet]; }
+  function colX(sh, ci) { var x = GUT; for (var i = 0; i < ci; i++) x += sh.cols[i].w; return x; }
+  function colI(sh, l) { for (var i = 0; i < sh.cols.length; i++) if (sh.cols[i].l === l) return i; return -1; }
+  function rowI(sh, rn) { for (var i = 0; i < sh.rows.length; i++) if (sh.rows[i][0] === rn) return i; return -1; }
+  /* cells are named the way Excel names them: "AB37" */
+  function parse(a) { var m = /^([A-Z]+)(\d+)$/.exec(a); return [m[1], +m[2]]; }
+  function rect(a) { var sh = sheet(), p = parse(a), ci = colI(sh, p[0]), i = rowI(sh, p[1]); return { x: colX(sh, ci), y: i * RH, w: sh.cols[ci].w, h: RH }; }
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function cellVal(a) {
+    var sh = sheet(), p = parse(a), r = sh.rows[rowI(sh, p[1])], c = r && r[1][colI(sh, p[0])];
+    return c == null ? "" : typeof c === "string" ? c : c[0];
+  }
+  function buildSheet() {
+    var sh = sheet(), h = "", head = '<i style="left:0;width:26px"></i>', rn = "", x = GUT;
+    sh.cols.forEach(function (c, ci) {
+      head += '<i data-c="' + c.l + '" style="left:' + x + "px;width:" + c.w + 'px">' + c.l + "</i>";
+      h += '<div class="mw-vl" style="left:' + (x + c.w - 1) + 'px"></div>';
+      x += c.w;
+    });
+    head += '<i style="left:' + x + 'px;width:120px">' + (sh.cols[sh.cols.length - 1].l.length > 1 ? "AE" : "F") + "</i>";
+    sh.rows.forEach(function (r, i) {
+      rn += '<i data-r="' + r[0] + '" style="top:' + i * RH + 'px">' + r[0] + "</i>";
+      r[1].forEach(function (c, ci) {
+        var v = typeof c === "string" ? c : c[0], cls = typeof c === "string" ? "" : c[1];
+        if (!v && !cls) return;
+        var col = sh.cols[ci], t = col.t ? " t" : "";
+        h += '<div class="mw-c' + t + (cls ? " " + cls : "") + '" style="left:' + colX(sh, ci) + "px;top:" + i * RH + "px;width:" + (col.w - 1) + 'px">' +
+             (col.t ? "<span>" + esc(v) + "</span>" : esc(v)) + "</div>";
+      });
+    });
+    if (sh.freeze) h += '<div class="mw-frz" style="top:' + (sh.freeze * RH - 1) + 'px"></div>';
+    cellsEl.innerHTML = h; headEl.innerHTML = head; rnEl.innerHTML = rn;
+    [].forEach.call(tabs, function (t) { t.className = t.textContent === st.sheet ? "on" : ""; });
+  }
+  function line(x1, y1, x2, y2, ext, animate) {
+    var dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hx = x2 - ux * 9, hy = y2 - uy * 9;
+    return '<path class="ln' + (ext ? " ext" : "") + (animate && !ext ? " draw" : "") + '"' + (ext ? "" : ' pathLength="1"') + ' d="M' + x1 + " " + y1 + "L" + hx + " " + hy + '"/>' +
+           '<polygon class="' + (ext ? "ehd" : "hd") + (animate ? " late" : "") + '" points="' + x2 + "," + y2 + " " + (hx - uy * 4) + "," + (hy + ux * 4) + " " + (hx + uy * 4) + "," + (hy - ux * 4) + '"/>';
+  }
+  /* Excel's arrows: a dot in each precedent, a line to the dependent, an arrowhead there. A reference to another
+     sheet comes from a small worksheet icon on a dashed black line. A range gets a blue box. */
+  function drawArrows() {
+    var out = "", boxes = "", list = st.arrows[st.sheet] || [];
+    list.forEach(function (a) {
+      var animate = a.fresh, late = animate ? " late" : "", t = rect(a.to), tx = t.x + 16, ty = t.y + 10;
+      if (a.ext && a.out) {
+        var ox = Math.min(440, t.x + t.w + 18), oy = Math.max(10, t.y - 14);
+        out += '<circle class="dot' + late + '" cx="' + tx + '" cy="' + ty + '" r="3"/>' + line(tx, ty, ox - 9, oy + 3, true, animate);
+        out += '<g class="' + late + '"><rect x="' + (ox - 8) + '" y="' + (oy - 6) + '" width="16" height="12" fill="#fff" stroke="#000"/>' +
+               '<path d="M' + (ox - 8) + " " + (oy - 2) + "h16M" + (ox - 8) + " " + (oy + 2) + "h16M" + (ox - 3) + " " + (oy - 6) + "v12M" + (ox + 3) + " " + (oy - 6) + 'v12" stroke="#000" stroke-width=".7"/></g>';
+      } else if (a.ext) {
+        var ix = Math.max(GUT + 14, t.x - 30), iy = Math.max(10, t.y - 16);
+        out += '<g class="' + late + '"><rect x="' + (ix - 8) + '" y="' + (iy - 6) + '" width="16" height="12" fill="#fff" stroke="#000"/>' +
+               '<path d="M' + (ix - 8) + " " + (iy - 2) + "h16M" + (ix - 8) + " " + (iy + 2) + "h16M" + (ix - 3) + " " + (iy - 6) + "v12M" + (ix + 3) + " " + (iy - 6) + 'v12" stroke="#000" stroke-width=".7"/></g>';
+        out += line(ix + 8, iy + 3, tx, ty, true, animate);
+      } else {
+        var f = rect(a.from), fx = f.x + 9 + ((a.k || 0) * 19) % Math.max(12, f.w - 18), fy = f.y + 10;
+        if (a.box) { var e = rect(a.box); boxes += '<div class="mw-pbox" style="left:' + (f.x - 1) + "px;top:" + (f.y - 1) + "px;width:" + (e.x + e.w - f.x + 1) + "px;height:" + (e.y + e.h - f.y + 1) + 'px"></div>'; }
+        out += '<circle class="dot' + late + '" cx="' + fx + '" cy="' + fy + '" r="3"/>' + line(fx, fy, tx, ty, false, animate);
+      }
+      a.fresh = false;
+    });
+    svg.innerHTML = out; boxesEl.innerHTML = boxes;
+  }
+  function draw() {
+    if (drawn !== st.sheet) { buildSheet(); drawn = st.sheet; }
+    var sh = sheet(), a = rect(st.a);
+    selEl.style.cssText = "left:" + (a.x - 1) + "px;top:" + (a.y - 1) + "px;width:" + (a.w + 1) + "px;height:" + (a.h + 1) + "px";
+    if (st.range) {
+      var r0 = rect(st.range[0]), r1 = rect(st.range[1]);
+      rngEl.hidden = false;
+      rngEl.style.cssText = "left:" + (r0.x - 1) + "px;top:" + (r0.y - 1) + "px;width:" + (r1.x + r1.w - r0.x + 1) + "px;height:" + (r1.y + r1.h - r0.y + 1) + "px";
+    } else rngEl.hidden = true;
+    [].forEach.call(wrap.querySelectorAll(".hot"), function (n) { n.classList.remove("hot"); });
+    var p = parse(st.a), hc = headEl.querySelector('[data-c="' + p[0] + '"]'), hr = rnEl.querySelector('[data-r="' + p[1] + '"]');
+    if (hc) hc.classList.add("hot"); if (hr) hr.classList.add("hot");
+    nameEl.textContent = st.a;
+    fEl.textContent = sh.f[st.a] || cellVal(st.a);
+    sayEl.textContent = st.status === "Ready" ? "" : "  –  " + st.status;
+    statusEl.textContent = "Ready";
+    drawArrows();
+    var d = st.dlg;
+    if (d) {
+      var it = d.items[d.sel];
+      dlgEl.hidden = false;
+      dlgEl.innerHTML = '<div class="md-t"><span>' + esc(d.items.length + " " + (d.dep ? "dependent" : "precedent") + (d.items.length === 1 ? "" : "s") + " found for " + d.origin) + '</span><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="#000" stroke-width="1.2"/></svg></div>' +
+        '<div class="md-b"><div class="md-box f1">' + (d.dep ? mark(it[3], it[1], it[2] || 0) : mark(d.formula, it[1], it[2] || 0)) + '</div><div class="md-box f2">' + esc(d.dep ? d.formula : it[3]) + "</div>" +
+        '<ul class="md-list">' + d.items.map(function (t, i) { return "<li" + (i === d.sel ? ' class="on"' : "") + ">" + esc(t[0]) + "</li>"; }).join("") + "</ul>" +
+        '<div class="md-row"><span class="' + (d.press === "p" ? "press" : "") + '">Precedents (<u>{</u>)</span><span class="' + (d.press === "d" ? "press" : "") + '">Dependents (<u>}</u>)</span><span class="off">Trace I<u>n</u>directs (N)</span></div>' +
+        '<div class="md-row r2"><span>Hel<u>p</u></span><span class="' + (d.press === "b" ? "press" : "") + '"><u>B</u>ack (B)</span><span><u>F</u>orward (F)</span><span><u>G</u>o to (G)</span><span>Can<u>c</u>el (C)</span></div></div>';
+      var fb = dlgEl.querySelector(".f1"), mk = fb.querySelector("mark");
+      if (mk && mk.offsetTop + mk.offsetHeight > fb.clientHeight - 2) fb.scrollTop = mk.offsetTop - 18;
+      var ul = dlgEl.querySelector(".md-list"), li = ul.children[d.sel];
+      if (li.offsetTop + li.offsetHeight > ul.clientHeight) ul.scrollTop = li.offsetTop + li.offsetHeight - ul.clientHeight + 2;
+    } else dlgEl.hidden = true;
+  }
+  var keyTimer;
+  function key(k) {
+    keyEl.innerHTML = k.split(" ").map(function (p) { return "<kbd>" + esc(p) + "</kbd>"; }).join("+");
+    keyEl.classList.add("on");
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(function () { keyEl.classList.remove("on"); }, 420);
+  }
+  function mark(f, part, nth) {
+    var i = -1; for (var k = 0; k <= nth; k++) i = f.indexOf(part, i + 1);
+    return esc(f.slice(0, i)) + "<mark>" + esc(part) + "</mark>" + esc(f.slice(i + part.length));
+  }
+
+  /* ---- the trace ---- */
+  var stack = [];
+  function reset() { st = { sheet: "Summary", a: "A1", range: null, dlg: null, arrows: {}, status: "Ready" }; stack = []; }
+  function go(j) { st.sheet = j[0]; st.a = j[1]; st.range = j[2] ? [j[1], j[2]] : null; }
+  /* Tracing adds Excel's arrows to that sheet; they stay until the tracer closes. */
+  function trace(cellName, dep) {
+    var t = (dep ? TD : T)[cellName];
+    st.arrows = {};
+    var list = st.arrows[t.sheet] = [];
+    t.arrows.forEach(function (x, k) {
+      if (typeof x !== "string") list.push({ ext: true, out: !!dep, to: cellName, fresh: true });
+      else list.push(dep ? { from: cellName, to: x, fresh: true, k: 0 } : { from: x, to: cellName, fresh: true, k: k });
+    });
+    st.dlg = { origin: t.origin, formula: t.formula, items: t.items, sel: 0, press: null, dep: !!dep };
+    st.range = null;
+  }
+  function pick(n) { var d = st.dlg; d.sel = n; d.press = null; go(d.items[n][4]); }
+  var SUM = SHEETS.Summary.f;
+  F.AC37 = F.AA37.replace(/Z37/g, "AB37").replace(/AA\$/g, "AC$").replace(/AA36/g, "AC36");
+  F.AD37 = F.AA37.replace(/Z37/g, "AC37").replace(/AA\$/g, "AD$").replace(/AA36/g, "AD36");
+  var ARNG = "Assumptions!$D$12:$H$12";
+  /* Dependents: [name in the list, the reference back to highlight, occurrence, that dependent's formula, where Excel jumps] */
+  var TD = {
+    F12: { sheet: "Assumptions", origin: "Assumptions!$F$12", formula: "4%", items: [
+      [UE + "$AA$37", ARNG, 0, F.AA37, ["Unit Economics", "AA37"]], [UE + "$AB$37", ARNG, 0, F.AB37, ["Unit Economics", "AB37"]],
+      [UE + "$AC$37", ARNG, 0, F.AC37, ["Unit Economics", "AC37"]], [UE + "$AD$37", ARNG, 0, F.AD37, ["Unit Economics", "AD37"]]],
+      arrows: [{ ext: true }] },
+    AB37: { sheet: "Unit Economics", origin: UE + "$AB$37", formula: F.AB37, items: [
+      ["$AB$40", "AB37", 0, F.AB40, ["Unit Economics", "AB40"]], ["$AC$37", "AB37", 0, F.AC37, ["Unit Economics", "AC37"]]],
+      arrows: ["AB40", "AC37"] },
+    AB40: { sheet: "Unit Economics", origin: UE + "$AB$40", formula: F.AB40, items: [
+      ["$AB$42", "AB40", 0, F.AB42, ["Unit Economics", "AB42"]], ["Summary!$D$4", UE + "$AB$40:$AM$40", 0, SUM.D4, ["Summary", "D4"]]],
+      arrows: ["AB42", { ext: true }] },
+    AB42: { sheet: "Unit Economics", origin: UE + "$AB$42", formula: F.AB42, items: [
+      ["Summary!$D$5", UE + "$AB$42:$AM$42", 0, SUM.D5, ["Summary", "D5"]], ["Summary!$D$8", UE + "$AB$42:$AM$42", 0, F.D8, ["Summary", "D8"]]],
+      arrows: [{ ext: true }] }
+  };
+  function S(ms, fn, still) { var s = [ms, fn]; s.still = !!still; return s; }
+  function nav(k, cell) { return S(55, function () { key(k); st.a = cell; st.range = null; }); }
+  function down(n) { return S(190, function () { key("↓"); pick(n); }); }
+  function up(n) { return S(110, function () { key("↑"); pick(n); }); }
+  function back(cellName, status) {
+    return [S(420, function () { key("Ctrl Shift }"); if (st.dlg) st.dlg.press = "d"; }),
+            S(90, function () { trace(cellName, true); st.status = status; }),
+            S(330, function () { pick(0); })];
+  }
+  function drill(cellName, status, still) {
+    return [S(380, function () { key("Ctrl Shift {"); if (st.dlg) st.dlg.press = "p"; }),
+            S(90, function () { trace(cellName); st.status = status; }, still),
+            S(330, function () { pick(0); })];
+  }
+  var INTRO = [S(450, function () { st.status = "Why did 2027E EBITDA jump?"; }),
+    nav("↓", "A2"), nav("↓", "A3"), nav("↓", "A4"), nav("↓", "A5"), nav("↓", "A6"), nav("↓", "A7"), nav("↓", "A8"), nav("→", "B8"), nav("→", "C8"), nav("→", "D8")];
+  var STEPS = [].concat(
+    INTRO,
+    drill("D8", "EBITDA: 11 precedents on 4 sheets"),
+    [down(1), down(2), down(3), down(4), down(5), down(6), down(7), down(8), down(9), down(10)],
+    [up(9), up(8), up(7), up(6), up(5), up(4), up(3), up(2), up(1), up(0)],
+    [S(260, function () { st.status = "Gross profit drives the jump"; })],
+    drill("AB42", "Gross profit: margin by year, via INDEX/MATCH"),
+    [down(1), down(2), down(3), down(4), up(3), up(2), up(1), up(0)],
+    drill("AB40", "Revenue: 8 precedents"),
+    [down(1), down(2), down(3), down(4), down(5), down(6), down(7), up(6), up(5), up(4), up(3), up(2), up(1)],
+    [S(220, function () { st.status = "ARPU has the densest formula"; })],
+    drill("AB37", "ARPU: 12 precedents, in formula order", true),
+    [down(1), down(2), down(3), down(4), down(5), down(6), down(7), down(8), down(9), down(10), down(11)],
+    [up(10), up(9), up(8), up(7), up(6), up(5), up(4), up(3)],
+    [S(500, function () { st.status = "The annual price increase, by year"; })],
+    [S(700, function () { key("Enter"); st.dlg = null; stack = []; st.arrows = {}; st.status = "Go to the 2027E column"; })],
+    [S(300, function () { key("→"); st.a = "E12"; }), S(140, function () { key("→"); st.a = "F12"; st.range = null; st.status = "Found it: 4.0% for 2027E, typed in on Assumptions"; })],
+    [S(1500, function () { st.status = "Now backwards: what uses 4.0%?"; })],
+    back("F12", "4.0% feeds every month of ARPU"),
+    [down(1), down(2), down(3), up(2), up(1)],
+    back("AB37", "ARPU feeds revenue and next month"),
+    [down(1), up(0)],
+    back("AB40", "Revenue feeds gross profit and Summary"),
+    [down(1), up(0)],
+    back("AB42", "Gross profit feeds EBITDA"),
+    [down(1)],
+    [S(650, function () { key("Enter"); st.dlg = null; st.arrows = {}; st.status = "Back at 2027E EBITDA"; })],
+    [S(1300, null)]
+  );
+  var STILL = 0; /* the still frame for reduced motion: ARPU traced, arrows drawn, on Unit Economics */
+  STEPS.forEach(function (s, k) { if (s.still) STILL = k; });
+
+  var i = 0, timer = null, playing = false, visible = true;
+  function run(k) { if (STEPS[k][1]) STEPS[k][1](); draw(); }
+  function tick() {
+    timer = null;
+    if (!playing || !visible || document.hidden) return;
+    if (i >= STEPS.length) i = INTRO.length;
+    var k = i++;
+    run(k);
+    timer = setTimeout(tick, STEPS[Math.min(i, STEPS.length - 1)][0]);
+  }
+  function play() { if (playing) return; playing = true; pp.innerHTML = "&#10074;&#10074;"; pp.setAttribute("aria-label", "Pause animation"); if (!timer) timer = setTimeout(tick, 400); }
+  function pause() { playing = false; clearTimeout(timer); timer = null; pp.innerHTML = "&#9654;"; pp.setAttribute("aria-label", "Play animation"); }
+  pp.addEventListener("click", function () { if (playing) pause(); else play(); });
+  pp.addEventListener("mousedown", function (e) { e.stopPropagation(); });
+
+  reset(); draw();
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) {
+    for (var k = 0; k <= STILL; k++) if (STEPS[k][1]) STEPS[k][1]();
+    if (st.dlg) st.dlg.press = null;
+    Object.keys(st.arrows).forEach(function (s) { st.arrows[s].forEach(function (a) { a.fresh = false; }); });
+    draw(); i = STILL + 1; pause();
+  } else play();
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (en) {
+    visible = en[0].isIntersecting;
+    if (visible && playing && !timer) timer = setTimeout(tick, 300);
+  }).observe(wrap);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && playing && !timer) timer = setTimeout(tick, 300); });
+})();
+/* Marks the sheet tab for the section on screen. */
+(function () {
+  var strip = document.querySelector(".tabs");
+  var tabs = [].slice.call(strip.querySelectorAll("a"));
+  var secs = tabs.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
+  var cur = 0, queued = false;
+  function update() {
+    queued = false;
+    var i = 0;
+    for (var k = 0; k < secs.length; k++) if (secs[k].getBoundingClientRect().top <= 130) i = k;
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) i = secs.length - 1;
+    if (i === cur) return;
+    tabs[cur].removeAttribute("aria-current");
+    tabs[i].setAttribute("aria-current", "true");
+    cur = i;
+    var left = tabs[i].offsetLeft, right = left + tabs[i].offsetWidth;
+    if (left < strip.scrollLeft + 30) strip.scrollLeft = left - 30;
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth + 10;
+  }
+  window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+})();
+</script>
+</body>
+</html>
